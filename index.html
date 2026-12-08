@@ -880,6 +880,40 @@
           </button>
         </div>
       </form>
+
+      <!-- External Hosting (GitHub Pages) Cloud Setup Accordion -->
+      <details id="cloud-config-details" class="pt-2 border-t border-lavenderMid/50 text-left">
+        <summary class="text-xs font-extrabold text-lavenderVibrant hover:text-deepPlum cursor-pointer select-none flex items-center justify-between">
+          <span>⚙️ Hosting on GitHub Pages? Connect Cloud Sync</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-lavenderBg text-deepPlum">Setup</span>
+        </summary>
+        <form id="cloud-config-form" class="mt-3 space-y-2.5 bg-lavenderBg/40 p-3.5 rounded-2xl border border-lavenderMid/50">
+          <p class="text-[11px] text-deepPlum/75 leading-relaxed">
+            When hosted outside this preview (like GitHub Pages), paste your free <strong>Firebase Web Config</strong> JSON below once so both phones sync live over the internet:
+          </p>
+          <textarea
+            id="firebase-config-textarea"
+            rows="4"
+            placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'
+            class="w-full p-2.5 rounded-xl border border-lavenderMid bg-white font-mono text-[11px] text-deepPlum focus:outline-none focus:border-lavenderVibrant"
+          ></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              id="clear-cloud-config-btn"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 font-bold text-[11px] border border-rose-200 cursor-pointer"
+            >
+              Reset
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white font-display font-extrabold text-xs shadow-xs cursor-pointer"
+            >
+              Connect Cloud ✨
+            </button>
+          </div>
+        </form>
+      </details>
     </div>
   </div>
 
@@ -897,6 +931,7 @@
       const ROOM_STORAGE_PREFIX = 'stars_app_room_cache_v6_';
       const ACTIVE_ROOM_KEY = 'stars_active_room_code_v6';
       const SESSION_USER_PREFIX = 'stars_session_user_v6_';
+      const CUSTOM_FIREBASE_CFG_KEY = 'stars_custom_firebase_cfg_v6';
 
       const DEFAULT_SHARED_STATE = {
         p1Name: 'Me',
@@ -1074,6 +1109,8 @@
       let syncMode = 'connecting'; // 'connecting' | 'synced' | 'offline'
       let unsubscribeRoom = null;
       let nameSaveTimer = null;
+      let isEditingNames = false;
+      let lastLocalNameEditAt = 0;
 
       const appId = typeof __app_id !== 'undefined' ? __app_id : 'stars-couples-app';
 
@@ -1109,11 +1146,11 @@
           if (modalStatus) modalStatus.textContent = 'Connecting to Cloud...';
         } else {
           if (headerDot) headerDot.className = 'w-2.5 h-2.5 rounded-full bg-skyVibrant shrink-0';
-          if (headerText) headerText.textContent = 'Local • ' + roomCode;
+          if (headerText) headerText.textContent = 'Room • ' + roomCode;
           if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-skyVibrant';
-          if (loginLabel) loginLabel.textContent = 'Local Mode • Room: ' + roomCode;
+          if (loginLabel) loginLabel.textContent = 'Ready • Room: ' + roomCode;
           if (modalDot) modalDot.className = 'w-2 h-2 rounded-full bg-skyVibrant';
-          if (modalStatus) modalStatus.textContent = 'Offline / Local Device Cache';
+          if (modalStatus) modalStatus.textContent = 'Device Ready (Add Cloud Config below for GitHub Pages)';
         }
       }
 
@@ -1169,6 +1206,11 @@
 
             if (snapshot.exists()) {
               const incoming = normalizeSharedState(snapshot.data());
+              // Preserve local name edits while actively typing
+              if (isEditingNames || Date.now() - lastLocalNameEditAt < 1500) {
+                incoming.p1Name = sharedState.p1Name;
+                incoming.p2Name = sharedState.p2Name;
+              }
               sharedState = incoming;
               saveLocalRoomCache(roomCode, sharedState);
               if (!loggedInUser) {
@@ -1188,15 +1230,48 @@
         );
       }
 
+      function parseFirebaseConfigInput(rawText) {
+        if (!rawText || typeof rawText !== 'string') return null;
+        const trimmed = rawText.trim();
+        if (!trimmed) return null;
+        try {
+          return JSON.parse(trimmed);
+        } catch (e) {
+          // Support pasted JS object literal from Firebase Console (e.g., const firebaseConfig = { apiKey: "..." };)
+          const match = trimmed.match(/\{[\s\S]*\}/);
+          if (!match) return null;
+          try {
+            const jsonified = match[0]
+              .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+              .replace(/'/g, '"')
+              .replace(/,\s*}/g, '}');
+            return JSON.parse(jsonified);
+          } catch (err2) {
+            return null;
+          }
+        }
+      }
+
       async function initFirebaseSync() {
         try {
-          if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          let firebaseConfig = null;
+          if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            firebaseConfig = JSON.parse(__firebase_config);
+          } else {
+            const savedCfg = localStorage.getItem(CUSTOM_FIREBASE_CFG_KEY);
+            if (savedCfg) {
+              firebaseConfig = parseFirebaseConfigInput(savedCfg);
+            }
+          }
+
+          if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+            firebaseReady = false;
             syncMode = 'offline';
             updateSyncIndicators();
             return;
           }
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
+
+          const app = initializeApp(firebaseConfig, 'stars-room-app-' + Date.now());
           auth = getAuth(app);
           db = getFirestore(app);
 
@@ -1208,6 +1283,7 @@
           }
 
           if (!auth.currentUser) {
+            firebaseReady = false;
             syncMode = 'offline';
             updateSyncIndicators();
             return;
@@ -1367,8 +1443,8 @@
         // Sync editable name inputs safely without interrupting active typing
         const inputP1 = document.getElementById('name-input-p1');
         const inputP2 = document.getElementById('name-input-p2');
-        if (document.activeElement !== inputP1) inputP1.value = sharedState.p1Name;
-        if (document.activeElement !== inputP2) inputP2.value = sharedState.p2Name;
+        if (!isEditingNames && document.activeElement !== inputP1) inputP1.value = sharedState.p1Name;
+        if (!isEditingNames && document.activeElement !== inputP2) inputP2.value = sharedState.p2Name;
 
         // Filter button labels
         document.getElementById('filter-btn-p1').textContent = sharedState.p1Name;
@@ -1396,7 +1472,133 @@
         // Activity Ledger
         renderHistory();
       }
-// ... existing code ... -->
+
+      function renderVisualStars(playerKey, count) {
+        const container = document.getElementById('visual-stars-' + playerKey);
+        if (!container) return;
+
+        if (count < 0) {
+          container.innerHTML =
+            '<span class="text-xs font-bold text-rose-500 py-1">In star debt (' +
+            count +
+            ' ⭐) — earn stars back!</span>';
+          return;
+        }
+
+        if (count === 0) {
+          container.innerHTML =
+            '<span class="text-xs font-medium text-deepPlum/45 py-1">No stars yet — earn your first gold star! ✨</span>';
+          return;
+        }
+
+        const maxVisible = 30;
+        const visibleCount = Math.min(count, maxVisible);
+        let html = '';
+
+        for (let i = 0; i < visibleCount; i++) {
+          const delay = (i % 8) * 0.25;
+          html +=
+            '<svg class="w-5 h-5 sm:w-6 sm:h-6 text-amber-400 gold-star-glow shrink-0" style="animation: starTwinkle 2.8s ease-in-out ' +
+            delay +
+            's infinite;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+            '<path d="M12 2.25l2.91 5.89 6.5.95-4.7 4.58 1.11 6.48L12 17.09l-5.82 3.06 1.11-6.48-4.7-4.58 6.5-.95L12 2.25z"/>' +
+            '</svg>';
+        }
+
+        if (count > maxVisible) {
+          html +=
+            '<span class="ml-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-display font-extrabold text-xs">+' +
+            (count - maxVisible) +
+            ' more ⭐</span>';
+        }
+
+        container.innerHTML = html;
+      }
+
+      function renderCardPermissions(currentUserKey) {
+        const keys = ['p1', 'p2'];
+        for (let i = 0; i < keys.length; i++) {
+          const key = keys[i];
+          const isSelf = key === currentUserKey;
+          const badgeEl = document.getElementById('badge-' + key);
+          const actionsEl = document.getElementById('actions-' + key);
+          const targetName = key === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+
+          if (isSelf) {
+            badgeEl.textContent = 'You (Locked)';
+            badgeEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-lavenderBg text-deepPlum/75 shrink-0';
+            actionsEl.innerHTML =
+              '<div class="w-full py-3 px-4 rounded-2xl bg-lavenderBg/60 border border-lavenderMid/60 text-center text-xs font-bold text-deepPlum/60 flex items-center justify-center gap-1.5">' +
+              '<span>🔒</span>' +
+              '<span>Locked — only your partner can give or take your stars</span>' +
+              '</div>';
+          } else {
+            badgeEl.textContent = 'Partner (Editable)';
+            badgeEl.className =
+              'text-[11px] font-bold px-2.5 py-1 rounded-full bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white shrink-0';
+            actionsEl.innerHTML =
+              '<div class="grid grid-cols-2 gap-2.5">' +
+              '<button type="button" data-open-star-modal="give" data-target="' +
+              key +
+              '" class="py-3 px-3 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-xs sm:text-sm shadow-md shadow-purple-200 transition active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">' +
+              '<span>+ Give Stars</span><span>⭐</span>' +
+              '</button>' +
+              '<button type="button" data-open-star-modal="take" data-target="' +
+              key +
+              '" class="py-3 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border-2 border-rose-200 font-display font-extrabold text-xs sm:text-sm transition active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">' +
+              '<span>- Take Stars</span><span>💔</span>' +
+              '</button>' +
+              '</div>';
+          }
+        }
+      }
+
+      function renderPersonalGoal(playerKey, currentStars) {
+        const isP1 = playerKey === 'p1';
+        const displayName = (isP1 ? sharedState.p1Name : sharedState.p2Name) || (isP1 ? 'Me' : 'Boyfriend');
+        const target = Math.max(1, (isP1 ? sharedState.p1GoalTarget : sharedState.p2GoalTarget) || 20);
+        const reward = (isP1 ? sharedState.p1GoalReward : sharedState.p2GoalReward) || 'Special Date Night';
+        const celebratedKey = isP1 ? 'p1Celebrated' : 'p2Celebrated';
+
+        const positiveStars = Math.max(0, currentStars);
+        const pct = Math.min(100, Math.round((positiveStars / target) * 100));
+
+        const pillEl = document.getElementById('goal-pill-' + playerKey);
+        const titleEl = document.getElementById('goal-title-' + playerKey);
+        const rewardEl = document.getElementById('goal-reward-' + playerKey);
+        const pctEl = document.getElementById('goal-pct-' + playerKey);
+        const fracEl = document.getElementById('goal-frac-' + playerKey);
+        const barEl = document.getElementById('goal-bar-' + playerKey);
+        const unlockedEl = document.getElementById('goal-unlocked-' + playerKey);
+
+        if (pillEl) pillEl.textContent = displayName + "'s Personal Goal";
+        if (titleEl) titleEl.textContent = 'Goal: ' + target + ' Stars';
+        if (rewardEl) {
+          const accentClass = isP1 ? 'text-lavenderVibrant' : 'text-sky-700';
+          rewardEl.innerHTML = 'Reward: <span class="' + accentClass + '">' + escapeHtml(reward) + '</span>';
+        }
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (fracEl) fracEl.textContent = positiveStars + ' / ' + target + ' stars';
+        if (barEl) barEl.style.width = pct + '%';
+
+        if (unlockedEl) {
+          if (positiveStars >= target) {
+            unlockedEl.classList.remove('hidden');
+            if (!sharedState[celebratedKey]) {
+              sharedState[celebratedKey] = true;
+              persistSharedState();
+              triggerConfetti();
+            }
+          } else {
+            unlockedEl.classList.add('hidden');
+            if (sharedState[celebratedKey]) {
+              sharedState[celebratedKey] = false;
+              persistSharedState();
+            }
+          }
+        }
+      }
+
       function renderJointGoal(p1Stars, p2Stars) {
         const target = Math.max(1, sharedState.jointGoalTarget || 50);
         const reward = sharedState.jointGoalReward || 'Weekend Getaway & Picnic';
@@ -1437,7 +1639,296 @@
           }
         }
       }
-// ... existing code ... -->
+
+      function renderHistory() {
+        const listEl = document.getElementById('history-list');
+        if (!listEl) return;
+
+        const filtered = sharedState.history.filter(function (entry) {
+          if (activeFilter === 'all') return true;
+          return entry.partner === activeFilter;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML =
+            '<div class="text-center py-8 px-4 rounded-2xl bg-lavenderBg/40 border border-dashed border-lavenderMid/70">' +
+            '<p class="font-display font-bold text-sm text-deepPlum/65">No star entries here yet ✨</p>' +
+            '<p class="text-xs text-deepPlum/50 mt-1">Give or take stars on your partner\'s card to start your ledger!</p>' +
+            '</div>';
+          return;
+        }
+
+        let html = '';
+        for (let i = 0; i < filtered.length; i++) {
+          const item = filtered[i];
+          const isGive = item.type === 'give';
+          const recipientName = item.partner === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+          const authorName = item.createdBy === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+          const canUndo = loggedInUser && item.partner !== loggedInUser;
+
+          const badgeClass = isGive
+            ? 'bg-gradient-to-r from-lavenderBg to-skyBg text-deepPlum border-lavenderMid/70'
+            : 'bg-rose-50 text-rose-600 border-rose-200';
+          const sign = isGive ? '+' : '-';
+
+          html +=
+            '<div class="p-3.5 sm:p-4 rounded-2xl bg-white/90 border border-lavenderMid/55 flex items-center justify-between gap-3 transition hover:border-lavenderVibrant/50">' +
+            '<div class="min-w-0 flex-1 space-y-1">' +
+            '<div class="flex items-center gap-2 flex-wrap">' +
+            '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-display font-extrabold border ' +
+            badgeClass +
+            '">' +
+            sign +
+            item.amount +
+            ' ⭐</span>' +
+            '<span class="font-display font-extrabold text-xs sm:text-sm text-deepPlum">' +
+            escapeHtml(recipientName) +
+            '</span>' +
+            '<span class="text-[11px] text-deepPlum/50">by ' +
+            escapeHtml(authorName) +
+            ' • ' +
+            formatTime(item.timestamp) +
+            '</span>' +
+            '</div>' +
+            '<p class="text-xs sm:text-sm text-deepPlum/85 break-words">' +
+            escapeHtml(item.reason) +
+            '</p>' +
+            '</div>' +
+            (canUndo
+              ? '<button type="button" data-undo-id="' +
+                escapeHtml(item.id) +
+                '" class="px-2.5 py-1.5 rounded-xl bg-lavenderBg/70 hover:bg-rose-50 text-deepPlum/70 hover:text-rose-600 text-xs font-bold border border-lavenderMid/60 transition cursor-pointer shrink-0">Undo</button>'
+              : '') +
+            '</div>';
+        }
+
+        listEl.innerHTML = html;
+      }
+
+      // =========================================================
+      // MODALS (GIVE/TAKE STARS, GOALS, ROOM SYNC)
+      // =========================================================
+      function renderStarModalState(partnerName) {
+        const modalTitle = document.getElementById('star-modal-title');
+        const giveBtn = document.getElementById('modal-mode-give-btn');
+        const takeBtn = document.getElementById('modal-mode-take-btn');
+        const submitBtn = document.getElementById('submit-star-btn');
+        const presetsEl = document.getElementById('preset-tags-container');
+
+        const safePartner = partnerName || (loggedInUser === 'p1' ? sharedState.p2Name : sharedState.p1Name);
+        const isGive = selectedMode === 'give';
+
+        if (modalTitle) {
+          modalTitle.textContent = (isGive ? 'Give Stars to ' : 'Take Stars from ') + safePartner;
+        }
+
+        if (giveBtn && takeBtn) {
+          if (isGive) {
+            giveBtn.className =
+              'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white shadow-xs cursor-pointer';
+            takeBtn.className =
+              'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-deepPlum/70 hover:text-deepPlum cursor-pointer';
+          } else {
+            giveBtn.className =
+              'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-deepPlum/70 hover:text-deepPlum cursor-pointer';
+            takeBtn.className =
+              'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-rose-500 text-white shadow-xs cursor-pointer';
+          }
+        }
+
+        const presetBtns = document.querySelectorAll('.amount-preset-btn');
+        for (let i = 0; i < presetBtns.length; i++) {
+          const btn = presetBtns[i];
+          const amt = parseInt(btn.getAttribute('data-amount'), 10);
+          if (amt === selectedAmount) {
+            btn.className =
+              'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderVibrant bg-lavenderBg text-deepPlum transition cursor-pointer';
+          } else {
+            btn.className =
+              'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderMid/50 bg-white text-deepPlum hover:border-lavenderVibrant transition cursor-pointer';
+          }
+        }
+
+        if (submitBtn) {
+          const starWord = selectedAmount === 1 ? 'Star' : 'Stars';
+          if (isGive) {
+            submitBtn.className =
+              'flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-purple-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2';
+            submitBtn.innerHTML = '<span>Give ' + selectedAmount + ' ' + starWord + '</span><span>⭐</span>';
+          } else {
+            submitBtn.className =
+              'flex-1 py-3 px-5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-rose-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2';
+            submitBtn.innerHTML = '<span>Take ' + selectedAmount + ' ' + starWord + '</span><span>💔</span>';
+          }
+        }
+
+        if (presetsEl) {
+          const list = isGive ? GIVE_PRESETS : TAKE_PRESETS;
+          let html = '';
+          for (let i = 0; i < list.length; i++) {
+            html +=
+              '<button type="button" data-preset-reason="' +
+              escapeHtml(list[i]) +
+              '" class="px-2.5 py-1 rounded-full bg-lavenderBg/75 hover:bg-skyBg text-[11px] font-semibold text-deepPlum border border-lavenderMid/60 transition cursor-pointer">' +
+              escapeHtml(list[i]) +
+              '</button>';
+          }
+          presetsEl.innerHTML = html;
+        }
+      }
+
+      function openStarModal(mode) {
+        if (!loggedInUser) return;
+        selectedMode = mode === 'take' ? 'take' : 'give';
+        selectedAmount = 1;
+        document.getElementById('custom-amount-input').value = '1';
+        document.getElementById('reason-input').value = '';
+        document.getElementById('reason-char-count').textContent = '0/120';
+
+        const partnerKey = getPartnerKey(loggedInUser);
+        const partnerName = partnerKey === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+        renderStarModalState(partnerName);
+
+        const modal = document.getElementById('star-action-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(function () {
+          document.getElementById('reason-input').focus();
+        }, 40);
+      }
+
+      function closeStarModal() {
+        const modal = document.getElementById('star-action-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openGoalModal(goalOwner) {
+        editingGoalFor = goalOwner;
+        const titleEl = document.getElementById('goal-modal-title');
+        const targetInput = document.getElementById('goal-target-input');
+        const rewardInput = document.getElementById('goal-reward-input');
+
+        if (goalOwner === 'p1') {
+          titleEl.textContent = 'Edit ' + sharedState.p1Name + "'s Personal Goal";
+          targetInput.value = String(sharedState.p1GoalTarget);
+          rewardInput.value = sharedState.p1GoalReward;
+        } else if (goalOwner === 'p2') {
+          titleEl.textContent = 'Edit ' + sharedState.p2Name + "'s Personal Goal";
+          targetInput.value = String(sharedState.p2GoalTarget);
+          rewardInput.value = sharedState.p2GoalReward;
+        } else {
+          titleEl.textContent = 'Edit Joint Goal Together';
+          targetInput.value = String(sharedState.jointGoalTarget);
+          rewardInput.value = sharedState.jointGoalReward;
+        }
+
+        const modal = document.getElementById('goal-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeGoalModal() {
+        const modal = document.getElementById('goal-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openRoomModal() {
+        updateSyncIndicators();
+        document.getElementById('join-room-input').value = '';
+        try {
+          const existingCfg = localStorage.getItem(CUSTOM_FIREBASE_CFG_KEY);
+          if (existingCfg) {
+            document.getElementById('firebase-config-textarea').value = existingCfg;
+          }
+        } catch (e) {}
+
+        const modal = document.getElementById('room-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeRoomModal() {
+        const modal = document.getElementById('room-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // =========================================================
+      // EVENT LISTENERS
+      // =========================================================
+      function bindEvents() {
+        // Profile Selection on Login Screen
+        document.getElementById('select-profile-p1').addEventListener('click', function () {
+          loginSelectedProfile = 'p1';
+          document.getElementById('login-error-text').classList.add('hidden');
+          renderLoginScreen();
+        });
+
+        document.getElementById('select-profile-p2').addEventListener('click', function () {
+          loginSelectedProfile = 'p2';
+          document.getElementById('login-error-text').classList.add('hidden');
+          renderLoginScreen();
+        });
+
+        // Login PIN Submit
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const pinVal = document.getElementById('login-pin-input').value.trim();
+          const expectedPin = loginSelectedProfile === 'p1' ? sharedState.p1Pin : sharedState.p2Pin;
+          const errorEl = document.getElementById('login-error-text');
+
+          if (pinVal !== expectedPin) {
+            errorEl.textContent = 'Incorrect 4-digit PIN (default is 1111).';
+            errorEl.classList.remove('hidden');
+            return;
+          }
+
+          errorEl.classList.add('hidden');
+          loggedInUser = loginSelectedProfile;
+          saveDeviceSessionUser(roomCode, loggedInUser);
+          document.getElementById('login-pin-input').value = '';
+          syncViewVisibility();
+          const welcomeName = loggedInUser === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+          showToast('Welcome back, ' + welcomeName + '! ⭐', 'purple');
+        });
+
+        // Toggle Change PIN Form
+        document.getElementById('toggle-change-pin-btn').addEventListener('click', function () {
+          document.getElementById('login-form').classList.add('hidden');
+          document.getElementById('change-pin-form').classList.remove('hidden');
+          document.getElementById('change-pin-error').classList.add('hidden');
+          document.getElementById('old-pin-input').value = '';
+          document.getElementById('new-pin-input').value = '';
+        });
+
+        document.getElementById('cancel-change-pin-btn').addEventListener('click', function () {
+          document.getElementById('change-pin-form').classList.add('hidden');
+          document.getElementById('login-form').classList.remove('hidden');
+        });
+
+        document.getElementById('change-pin-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const oldPin = document.getElementById('old-pin-input').value.trim();
+          const newPin = document.getElementById('new-pin-input').value.trim();
+          const expectedPin = loginSelectedProfile === 'p1' ? sharedState.p1Pin : sharedState.p2Pin;
+          const errEl = document.getElementById('change-pin-error');
+
+          if (oldPin !== expectedPin) {
+            errEl.textContent = 'Current PIN does not match.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (!/^\d{4}$/.test(newPin)) {
+            errEl.textContent = 'New PIN must be exactly 4 digits.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          errEl.classList.add('hidden');
+          if (loginSelectedProfile === 'p1') sharedState.p1Pin = newPin;
+          else sharedState.p2Pin = newPin;
           persistSharedState();
           document.getElementById('change-pin-form').classList.add('hidden');
           document.getElementById('login-form').classList.remove('hidden');
@@ -1464,7 +1955,252 @@
         document.getElementById('active-user-pill').addEventListener('click', handleSwitchUser);
 
         // Couple Room Sync Modal triggers
-// ... existing code ... -->
+        document.getElementById('room-sync-btn').addEventListener('click', openRoomModal);
+        document.getElementById('login-room-btn').addEventListener('click', openRoomModal);
+        document.getElementById('close-room-modal-btn').addEventListener('click', closeRoomModal);
+        document.getElementById('room-modal').addEventListener('click', function (e) {
+          if (e.target === this) closeRoomModal();
+        });
+
+        document.getElementById('copy-invite-link-btn').addEventListener('click', function () {
+          const baseUrl = window.location.href.split('#')[0];
+          const inviteUrl = baseUrl + '#room=' + roomCode;
+          copyTextToClipboard(inviteUrl, 'Invite link copied! Send it to your partner 💌');
+        });
+
+        document.getElementById('join-room-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const rawCode = document.getElementById('join-room-input').value;
+          const validCode = sanitizeRoomCode(rawCode);
+          if (!validCode) {
+            showToast('Enter a valid 6-character Room Code', 'rose');
+            return;
+          }
+          closeRoomModal();
+          subscribeToRoom(validCode);
+          showToast('Joined Couple Room ' + validCode + '! 💞', 'purple');
+        });
+
+        document.getElementById('cloud-config-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const rawCfg = document.getElementById('firebase-config-textarea').value;
+          const parsed = parseFirebaseConfigInput(rawCfg);
+          if (!parsed || !parsed.apiKey || !parsed.projectId) {
+            showToast('Invalid Firebase Config JSON', 'rose');
+            return;
+          }
+          try {
+            localStorage.setItem(CUSTOM_FIREBASE_CFG_KEY, JSON.stringify(parsed));
+          } catch (err) {}
+          showToast('Connecting to Cloud Sync... ✨', 'purple');
+          initFirebaseSync();
+        });
+
+        document.getElementById('clear-cloud-config-btn').addEventListener('click', function () {
+          try {
+            localStorage.removeItem(CUSTOM_FIREBASE_CFG_KEY);
+          } catch (err) {}
+          document.getElementById('firebase-config-textarea').value = '';
+          firebaseReady = false;
+          syncMode = 'offline';
+          updateSyncIndicators();
+          showToast('Custom cloud config cleared', 'purple');
+        });
+
+        // Open Give / Take Star Modal via Delegated Click on Partner Card
+        document.addEventListener('click', function (e) {
+          const openBtn = e.target.closest('[data-open-star-modal]');
+          if (openBtn) {
+            const mode = openBtn.getAttribute('data-open-star-modal');
+            openStarModal(mode);
+            return;
+          }
+
+          const undoBtn = e.target.closest('[data-undo-id]');
+          if (undoBtn && loggedInUser) {
+            const undoId = undoBtn.getAttribute('data-undo-id');
+            const idx = sharedState.history.findIndex(function (item) {
+              return item.id === undoId;
+            });
+            if (idx !== -1 && sharedState.history[idx].partner !== loggedInUser) {
+              sharedState.history.splice(idx, 1);
+              persistSharedState();
+              renderAll();
+              showToast('Star entry undone ↩️', 'purple');
+            }
+            return;
+          }
+
+          const presetTagBtn = e.target.closest('[data-preset-reason]');
+          if (presetTagBtn) {
+            const text = presetTagBtn.getAttribute('data-preset-reason');
+            const reasonInput = document.getElementById('reason-input');
+            reasonInput.value = text;
+            document.getElementById('reason-char-count').textContent = text.length + '/120';
+          }
+        });
+
+        // Star Action Modal Controls
+        document.getElementById('close-star-modal-btn').addEventListener('click', closeStarModal);
+        document.getElementById('cancel-star-modal-btn').addEventListener('click', closeStarModal);
+        document.getElementById('star-action-modal').addEventListener('click', function (e) {
+          if (e.target === this) closeStarModal();
+        });
+
+        document.getElementById('modal-mode-give-btn').addEventListener('click', function () {
+          selectedMode = 'give';
+          renderStarModalState();
+        });
+
+        document.getElementById('modal-mode-take-btn').addEventListener('click', function () {
+          selectedMode = 'take';
+          renderStarModalState();
+        });
+
+        const amountBtns = document.querySelectorAll('.amount-preset-btn');
+        for (let i = 0; i < amountBtns.length; i++) {
+          amountBtns[i].addEventListener('click', function () {
+            selectedAmount = parseInt(this.getAttribute('data-amount'), 10) || 1;
+            document.getElementById('custom-amount-input').value = String(selectedAmount);
+            renderStarModalState();
+          });
+        }
+
+        document.getElementById('custom-amount-input').addEventListener('input', function (e) {
+          const parsed = parseInt(e.target.value, 10);
+          if (!isNaN(parsed) && parsed >= 1 && parsed <= 100) {
+            selectedAmount = parsed;
+            renderStarModalState();
+          }
+        });
+
+        document.getElementById('reason-input').addEventListener('input', function (e) {
+          document.getElementById('reason-char-count').textContent = e.target.value.length + '/120';
+        });
+
+        document.getElementById('star-modal-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!loggedInUser) return;
+
+          const partnerKey = getPartnerKey(loggedInUser);
+          const partnerName = partnerKey === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+          const amountVal = Math.min(100, Math.max(1, parseInt(document.getElementById('custom-amount-input').value, 10) || 1));
+          const reasonVal = document.getElementById('reason-input').value.trim();
+
+          if (!reasonVal) {
+            showToast('Please write a reason first!', 'rose');
+            return;
+          }
+
+          sharedState.history.unshift({
+            id: 'star_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            partner: partnerKey,
+            type: selectedMode,
+            amount: amountVal,
+            reason: reasonVal,
+            timestamp: Date.now(),
+            createdBy: loggedInUser
+          });
+
+          persistSharedState();
+          closeStarModal();
+          renderAll();
+
+          const cardEl = document.getElementById('card-' + partnerKey);
+          if (cardEl) {
+            cardEl.classList.remove('animate-pop-star', 'animate-shake-card');
+            void cardEl.offsetWidth;
+            cardEl.classList.add(selectedMode === 'give' ? 'animate-pop-star' : 'animate-shake-card');
+          }
+
+          if (selectedMode === 'give') {
+            showToast('Gave ' + amountVal + ' ⭐ to ' + partnerName + '!', 'purple');
+          } else {
+            showToast('Took ' + amountVal + ' ⭐ from ' + partnerName + '!', 'rose');
+          }
+        });
+
+        // Goal Edit Triggers
+        document.getElementById('edit-goal-btn-p1').addEventListener('click', function () {
+          openGoalModal('p1');
+        });
+        document.getElementById('edit-goal-btn-p2').addEventListener('click', function () {
+          openGoalModal('p2');
+        });
+        document.getElementById('edit-joint-goal-btn').addEventListener('click', function () {
+          openGoalModal('joint');
+        });
+
+        document.getElementById('close-goal-modal-btn').addEventListener('click', closeGoalModal);
+        document.getElementById('cancel-goal-btn').addEventListener('click', closeGoalModal);
+        document.getElementById('goal-modal').addEventListener('click', function (e) {
+          if (e.target === this) closeGoalModal();
+        });
+
+        document.getElementById('goal-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const newTarget = Math.min(5000, Math.max(1, parseInt(document.getElementById('goal-target-input').value, 10) || 20));
+          const newReward = document.getElementById('goal-reward-input').value.trim() || 'Special Surprise';
+
+          if (editingGoalFor === 'p1') {
+            sharedState.p1GoalTarget = newTarget;
+            sharedState.p1GoalReward = newReward;
+            sharedState.p1Celebrated = false;
+          } else if (editingGoalFor === 'p2') {
+            sharedState.p2GoalTarget = newTarget;
+            sharedState.p2GoalReward = newReward;
+            sharedState.p2Celebrated = false;
+          } else {
+            sharedState.jointGoalTarget = newTarget;
+            sharedState.jointGoalReward = newReward;
+            sharedState.jointCelebrated = false;
+          }
+
+          persistSharedState();
+          closeGoalModal();
+          renderAll();
+          showToast('Goal updated & synced! ✨', 'purple');
+        });
+
+        // Confetti Celebrate Buttons
+        document.getElementById('celebrate-btn-p1').addEventListener('click', triggerConfetti);
+        document.getElementById('celebrate-btn-p2').addEventListener('click', triggerConfetti);
+        document.getElementById('celebrate-joint-btn').addEventListener('click', triggerConfetti);
+
+        // History Filter Buttons
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        for (let i = 0; i < filterBtns.length; i++) {
+          filterBtns[i].addEventListener('click', function () {
+            activeFilter = this.getAttribute('data-filter') || 'all';
+            for (let j = 0; j < filterBtns.length; j++) {
+              if (filterBtns[j].getAttribute('data-filter') === activeFilter) {
+                filterBtns[j].className =
+                  'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-deepPlum shadow-xs transition cursor-pointer';
+              } else {
+                filterBtns[j].className =
+                  'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-deepPlum/70 hover:text-deepPlum transition cursor-pointer';
+              }
+            }
+            renderHistory();
+          });
+        }
+
+        // Copy Summary Button
+        document.getElementById('share-score-btn').addEventListener('click', function () {
+          const totals = calculateTotals();
+          const combined = Math.max(0, totals.p1) + Math.max(0, totals.p2);
+          const latest = sharedState.history[0];
+          const latestLine = latest
+            ? '\nLatest: ' +
+              (latest.type === 'give' ? '+' : '-') +
+              latest.amount +
+              ' ⭐ to ' +
+              (latest.partner === 'p1' ? sharedState.p1Name : sharedState.p2Name) +
+              ' ("' +
+              latest.reason +
+              '")'
+            : '';
+
           const summary =
             '⭐ Stars! Scoreboard ⭐\n' +
             '✨ ' +
@@ -1558,8 +2294,11 @@
       }
 
       // =========================================================
-      // CONFETTI ANIMATION ENGINE
+      // CONFETTI CELEBRATION
       // =========================================================
+      let confettiParticles = [];
+      let confettiAnimId = null;
+
       function triggerConfetti() {
         const canvas = document.getElementById('confetti-canvas');
         if (!canvas) return;
@@ -1567,33 +2306,35 @@
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        const colors = ['#8B5CF6', '#38BDF8', '#C4B5FD', '#93C5FD', '#FBBF24', '#F472B6'];
-        const particles = [];
-
-        for (let i = 0; i < 110; i++) {
-          particles.push({
+        const colors = ['#8B5CF6', '#C4B5FD', '#38BDF8', '#93C5FD', '#FBBF24', '#F472B6'];
+        confettiParticles = [];
+        for (let i = 0; i < 120; i++) {
+          confettiParticles.push({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height - canvas.height,
-            w: Math.random() * 10 + 5,
-            h: Math.random() * 6 + 4,
+            w: Math.random() * 9 + 5,
+            h: Math.random() * 5 + 3,
             color: colors[Math.floor(Math.random() * colors.length)],
-            vy: Math.random() * 4 + 2.5,
-            vx: (Math.random() - 0.5) * 3,
+            vy: Math.random() * 3.5 + 2.5,
+            vx: (Math.random() - 0.5) * 2.5,
             rot: Math.random() * 360,
             vRot: (Math.random() - 0.5) * 10
           });
         }
 
-        let frames = 0;
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
         function animateConfetti() {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          frames++;
+          let activeCount = 0;
 
-          for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
+          for (let i = 0; i < confettiParticles.length; i++) {
+            const p = confettiParticles[i];
             p.x += p.vx;
             p.y += p.vy;
             p.rot += p.vRot;
+
+            if (p.y < canvas.height + 20) activeCount++;
 
             ctx.save();
             ctx.translate(p.x, p.y);
@@ -1603,30 +2344,23 @@
             ctx.restore();
           }
 
-          if (frames < 140) {
-            requestAnimationFrame(animateConfetti);
+          if (activeCount > 0) {
+            confettiAnimId = requestAnimationFrame(animateConfetti);
           } else {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiAnimId = null;
           }
         }
 
-        requestAnimationFrame(animateConfetti);
+        animateConfetti();
       }
 
       // =========================================================
-      // BOOTSTRAP APPLICATION
+      // INITIALIZE APP
       // =========================================================
-      function bootstrapApp() {
-        bindEvents();
-        syncViewVisibility();
-        initFirebaseSync();
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bootstrapApp);
-      } else {
-        bootstrapApp();
-      }
+      bindEvents();
+      syncViewVisibility();
+      initFirebaseSync();
     })();
   </script>
 </body>
