@@ -852,10 +852,10 @@
           class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-xs sm:text-sm shadow-md shadow-purple-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
         >
           <span>🔗</span>
-          <span>Copy Invite Link for Partner</span>
+          <span>Copy Sync Link for Partner</span>
         </button>
-        <p class="text-[11px] text-deepPlum/60 leading-relaxed">
-          Text this link to your boyfriend — when he opens it on his phone, both devices automatically connect to this exact room!
+        <p id="room-sync-hint" class="text-[11px] text-deepPlum/65 leading-relaxed">
+          Send this link to your partner — when they open it on their phone, both devices link to this room and sync!
         </p>
       </div>
 
@@ -915,62 +915,9 @@
         </form>
       </details>
     </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- 6. REAL-TIME FIREBASE SYNC & APPLICATION JAVASCRIPT       -->
-  <!-- ========================================================= -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    (function () {
-      'use strict';
-
-      const ROOM_STORAGE_PREFIX = 'stars_app_room_cache_v6_';
-      const ACTIVE_ROOM_KEY = 'stars_active_room_code_v6';
-      const SESSION_USER_PREFIX = 'stars_session_user_v6_';
-      const CUSTOM_FIREBASE_CFG_KEY = 'stars_custom_firebase_cfg_v6';
-
-      const DEFAULT_SHARED_STATE = {
-        p1Name: 'Me',
-        p2Name: 'Boyfriend',
-        p1Pin: '1111',
-        p2Pin: '1111',
-        p1GoalTarget: 20,
-        p1GoalReward: 'Boba & Movie Night Pick',
-        p1Celebrated: false,
-        p2GoalTarget: 25,
-        p2GoalReward: 'Homemade Favorite Dinner',
-        p2Celebrated: false,
-        jointGoalTarget: 50,
-        jointGoalReward: 'Weekend Getaway & Picnic',
-        jointCelebrated: false,
-        history: [] // { id, partner: 'p1'|'p2', type: 'give'|'take', amount: number, reason: string, timestamp: number, createdBy: 'p1'|'p2' }
-      };
-
-      const GIVE_PRESETS = [
-        'Made coffee / tea in the morning ☕',
-        'Gave an amazing back rub 💆',
-        'Did the dishes without asking 🍽️',
-        'Listened patiently & gave great advice 💛',
-        'Planned a super cute date 🌸',
-        'Sent a sweet random text 💌'
-      ];
-
-      const TAKE_PRESETS = [
-        'Stole all the blankets last night 🛌',
-        'Said "I don\'t care" when picking dinner 🍕',
-        'Left wet towel on the bed 🧺',
-        'Forgot to text back for hours 📱',
-        'Ate the last snack without asking 🍪',
-        'Snoozed the alarm 6 times ⏰'
-      ];
-
-      // =========================================================
+      <!-- =========================================================
       // COUPLE ROOM CODE HELPERS (URL HASH #room=XXXXXX)
-      // =========================================================
+      // ========================================================= -->
       function sanitizeRoomCode(raw) {
         const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         return cleaned.length === 6 ? cleaned : '';
@@ -985,15 +932,61 @@
         return code;
       }
 
+      function encodeSnapshotToHash(stateObj) {
+        try {
+          const json = JSON.stringify(stateObj);
+          const bytes = new TextEncoder().encode(json);
+          let binary = '';
+          for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function decodeSnapshotFromHash(encoded) {
+        try {
+          let b64 = String(encoded || '').replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          const binary = atob(b64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const json = new TextDecoder().decode(bytes);
+          return normalizeSharedState(JSON.parse(json));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function parseHashParams() {
+        const rawHash = (window.location.hash || '').replace(/^#/, '');
+        const out = { room: '', data: null };
+        if (!rawHash) return out;
+        const parts = rawHash.split('&');
+        for (let i = 0; i < parts.length; i++) {
+          const eqIdx = parts[i].indexOf('=');
+          if (eqIdx === -1) continue;
+          const k = parts[i].slice(0, eqIdx);
+          const v = parts[i].slice(eqIdx + 1);
+          if (k === 'room') out.room = sanitizeRoomCode(v);
+          if (k === 'data' && v) out.data = decodeSnapshotFromHash(v);
+        }
+        return out;
+      }
+
       function resolveInitialRoomCode() {
         try {
-          const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]{6})/i);
-          if (hashMatch && hashMatch[1]) {
-            const fromHash = sanitizeRoomCode(hashMatch[1]);
-            if (fromHash) {
-              localStorage.setItem(ACTIVE_ROOM_KEY, fromHash);
-              return fromHash;
+          const hashInfo = parseHashParams();
+          if (hashInfo.room) {
+            localStorage.setItem(ACTIVE_ROOM_KEY, hashInfo.room);
+            if (hashInfo.data) {
+              saveLocalRoomCache(hashInfo.room, hashInfo.data);
             }
+            return hashInfo.room;
           }
           const saved = sanitizeRoomCode(localStorage.getItem(ACTIVE_ROOM_KEY));
           if (saved) {
@@ -1011,12 +1004,19 @@
         return fresh;
       }
 
-      function updateUrlHash(code) {
+      function updateUrlHash(code, includeStateSnapshot) {
         try {
+          let newHash = '#room=' + code;
+          if (includeStateSnapshot && !firebaseReady) {
+            const packed = encodeSnapshotToHash(sharedState);
+            if (packed && packed.length < 3800) {
+              newHash += '&data=' + packed;
+            }
+          }
           if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, '', '#room=' + code);
+            window.history.replaceState(null, '', newHash);
           } else {
-            window.location.hash = 'room=' + code;
+            window.location.hash = newHash.slice(1);
           }
         } catch (e) {
           // Ignore iframe history restrictions
@@ -1114,9 +1114,19 @@
 
       const appId = typeof __app_id !== 'undefined' ? __app_id : 'stars-couples-app';
 
+      // Real-time cloud relay fallback when external Firebase config isn't provided (e.g. GitHub Pages)
+      const CLOUD_RELAY_BASE = 'https://kvdb.io/A9xK7mP2qR8vL4nW6tY3zB';
+      let relayPollTimer = null;
+      let lastSyncedSerialized = '';
+      let isPushingRelay = false;
+
       function getRoomDocRef(code) {
         // Strict path rule: /artifacts/{appId}/public/data/{collectionName}/{documentId}
         return doc(db, 'artifacts', appId, 'public', 'data', 'stars_rooms', code);
+      }
+
+      function getRelayUrl(code) {
+        return CLOUD_RELAY_BASE + '/stars_v6_' + encodeURIComponent(code);
       }
 
       function updateSyncIndicators() {
@@ -1148,27 +1158,122 @@
           if (headerDot) headerDot.className = 'w-2.5 h-2.5 rounded-full bg-skyVibrant shrink-0';
           if (headerText) headerText.textContent = 'Room • ' + roomCode;
           if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-skyVibrant';
-          if (loginLabel) loginLabel.textContent = 'Ready • Room: ' + roomCode;
+          if (loginLabel) loginLabel.textContent = 'Room: ' + roomCode;
           if (modalDot) modalDot.className = 'w-2 h-2 rounded-full bg-skyVibrant';
-          if (modalStatus) modalStatus.textContent = 'Device Ready (Add Cloud Config below for GitHub Pages)';
+          if (modalStatus) modalStatus.textContent = 'Instant Link Sync Active';
         }
+      }
+
+      function applyIncomingRemoteState(rawObj) {
+        const incoming = normalizeSharedState(rawObj);
+        if (isEditingNames || Date.now() - lastLocalNameEditAt < 1800) {
+          incoming.p1Name = sharedState.p1Name;
+          incoming.p2Name = sharedState.p2Name;
+        }
+        const serialized = JSON.stringify(incoming);
+        if (serialized === lastSyncedSerialized) return;
+        lastSyncedSerialized = serialized;
+        sharedState = incoming;
+        saveLocalRoomCache(roomCode, sharedState);
+        updateUrlHash(roomCode, true);
+        if (!loggedInUser) {
+          renderLoginScreen();
+        } else {
+          renderAll();
+        }
+      }
+
+      async function pushToCloudRelay(code, payloadObj) {
+        if (isPushingRelay) return;
+        isPushingRelay = true;
+        try {
+          const res = await fetch(getRelayUrl(code), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payloadObj)
+          });
+          if (res.ok) {
+            syncMode = 'synced';
+            updateSyncIndicators();
+          }
+        } catch (e) {
+          // Network/CORS fallback handled gracefully
+        } finally {
+          isPushingRelay = false;
+        }
+      }
+
+      async function pullFromCloudRelay(code, seedIfMissing) {
+        try {
+          const res = await fetch(getRelayUrl(code) + '?t=' + Date.now(), {
+            method: 'GET',
+            cache: 'no-store'
+          });
+          if (res.ok) {
+            const text = await res.text();
+            if (text && text.trim()) {
+              const data = JSON.parse(text);
+              syncMode = 'synced';
+              updateSyncIndicators();
+              applyIncomingRemoteState(data);
+              return true;
+            }
+          } else if (res.status === 404 && seedIfMissing) {
+            syncMode = 'synced';
+            updateSyncIndicators();
+            await pushToCloudRelay(code, Object.assign({}, sharedState, { updatedAt: Date.now() }));
+            return true;
+          }
+        } catch (e) {
+          // Relay unreachable; keep local + URL snapshot sync active
+        }
+        return false;
+      }
+
+      function stopRelayPolling() {
+        if (relayPollTimer) {
+          clearInterval(relayPollTimer);
+          relayPollTimer = null;
+        }
+      }
+
+      function startRelayPolling(code) {
+        stopRelayPolling();
+        syncMode = 'connecting';
+        updateSyncIndicators();
+        pullFromCloudRelay(code, true).then(function (ok) {
+          if (!ok && syncMode === 'connecting') {
+            syncMode = 'offline';
+            updateSyncIndicators();
+          }
+        });
+        relayPollTimer = setInterval(function () {
+          if (!firebaseReady && !isEditingNames && Date.now() - lastLocalNameEditAt >= 1800) {
+            pullFromCloudRelay(code, false);
+          }
+        }, 2500);
       }
 
       async function persistSharedState() {
         saveLocalRoomCache(roomCode, sharedState);
-        if (!firebaseReady || !db || !auth || !auth.currentUser) {
-          return;
+        lastSyncedSerialized = JSON.stringify(sharedState);
+        updateUrlHash(roomCode, true);
+
+        const payload = Object.assign({}, sharedState, {
+          updatedAt: Date.now(),
+          updatedByUid: auth && auth.currentUser ? auth.currentUser.uid : 'device'
+        });
+
+        if (firebaseReady && db && auth && auth.currentUser) {
+          try {
+            await setDoc(getRoomDocRef(roomCode), payload, { merge: true });
+            return;
+          } catch (err) {
+            // Fall through to cloud relay if Firestore write fails
+          }
         }
-        try {
-          const payload = Object.assign({}, sharedState, {
-            updatedAt: Date.now(),
-            updatedByUid: auth.currentUser.uid
-          });
-          await setDoc(getRoomDocRef(roomCode), payload, { merge: true });
-        } catch (err) {
-          syncMode = 'offline';
-          updateSyncIndicators();
-        }
+
+        await pushToCloudRelay(roomCode, payload);
       }
 
       function subscribeToRoom(code) {
@@ -1176,20 +1281,21 @@
           unsubscribeRoom();
           unsubscribeRoom = null;
         }
+        stopRelayPolling();
 
         roomCode = code;
         try {
           localStorage.setItem(ACTIVE_ROOM_KEY, roomCode);
         } catch (e) {}
-        updateUrlHash(roomCode);
 
         sharedState = loadLocalRoomCache(roomCode);
+        lastSyncedSerialized = JSON.stringify(sharedState);
         loggedInUser = loadDeviceSessionUser(roomCode);
+        updateUrlHash(roomCode, true);
 
         if (!firebaseReady || !db || !auth || !auth.currentUser) {
-          syncMode = 'offline';
-          updateSyncIndicators();
           syncViewVisibility();
+          startRelayPolling(roomCode);
           return;
         }
 
@@ -1205,27 +1311,14 @@
             updateSyncIndicators();
 
             if (snapshot.exists()) {
-              const incoming = normalizeSharedState(snapshot.data());
-              // Preserve local name edits while actively typing
-              if (isEditingNames || Date.now() - lastLocalNameEditAt < 1500) {
-                incoming.p1Name = sharedState.p1Name;
-                incoming.p2Name = sharedState.p2Name;
-              }
-              sharedState = incoming;
-              saveLocalRoomCache(roomCode, sharedState);
-              if (!loggedInUser) {
-                renderLoginScreen();
-              } else {
-                renderAll();
-              }
+              applyIncomingRemoteState(snapshot.data());
             } else {
               // Initialize this new room document in Firestore
               persistSharedState();
             }
           },
           function () {
-            syncMode = 'offline';
-            updateSyncIndicators();
+            startRelayPolling(roomCode);
           }
         );
       }
@@ -1266,8 +1359,7 @@
 
           if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
             firebaseReady = false;
-            syncMode = 'offline';
-            updateSyncIndicators();
+            subscribeToRoom(roomCode);
             return;
           }
 
@@ -1284,8 +1376,7 @@
 
           if (!auth.currentUser) {
             firebaseReady = false;
-            syncMode = 'offline';
-            updateSyncIndicators();
+            subscribeToRoom(roomCode);
             return;
           }
 
@@ -1293,8 +1384,7 @@
           subscribeToRoom(roomCode);
         } catch (err) {
           firebaseReady = false;
-          syncMode = 'offline';
-          updateSyncIndicators();
+          subscribeToRoom(roomCode);
         }
       }
 
@@ -1964,8 +2054,13 @@
 
         document.getElementById('copy-invite-link-btn').addEventListener('click', function () {
           const baseUrl = window.location.href.split('#')[0];
-          const inviteUrl = baseUrl + '#room=' + roomCode;
-          copyTextToClipboard(inviteUrl, 'Invite link copied! Send it to your partner 💌');
+          const packed = encodeSnapshotToHash(sharedState);
+          const inviteUrl =
+            baseUrl +
+            '#room=' +
+            roomCode +
+            (packed && packed.length < 3800 ? '&data=' + packed : '');
+          copyTextToClipboard(inviteUrl, 'Sync link copied! Send it to your partner 💌');
         });
 
         document.getElementById('join-room-form').addEventListener('submit', function (e) {
@@ -2289,6 +2384,30 @@
             closeStarModal();
             closeGoalModal();
             closeRoomModal();
+          }
+        });
+
+        // Cross-tab instant sync on the same browser/device
+        window.addEventListener('storage', function (e) {
+          if (e.key === ROOM_STORAGE_PREFIX + roomCode && e.newValue) {
+            try {
+              applyIncomingRemoteState(JSON.parse(e.newValue));
+            } catch (err) {}
+          }
+        });
+
+        // Sync if URL hash changes (e.g. opening a new invite link)
+        window.addEventListener('hashchange', function () {
+          const hashInfo = parseHashParams();
+          if (hashInfo.room) {
+            if (hashInfo.data) {
+              saveLocalRoomCache(hashInfo.room, hashInfo.data);
+            }
+            if (hashInfo.room !== roomCode) {
+              subscribeToRoom(hashInfo.room);
+            } else if (hashInfo.data) {
+              applyIncomingRemoteState(hashInfo.data);
+            }
           }
         });
       }
