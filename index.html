@@ -254,6 +254,15 @@
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="font-display font-black text-2xl sm:text-3xl text-deepPlum tracking-tight">Stars!</h1>
             <span id="active-user-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-gradient-to-r from-lavenderBg to-skyBg text-deepPlum border border-lavenderMid/70">
+              Logged in
+            </span>
+          </div>
+          <p id="permission-subtitle" class="text-xs text-deepPlum/65 mt-0.5">
+            Your stars are locked — you can only edit your partner's stars!
+          </p>
+        </div>
+      </div>
+
       <div class="flex items-center gap-2 self-start sm:self-center flex-wrap">
         <button
           type="button"
@@ -342,10 +351,10 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span id="goal-pill-p1" class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-lavenderVibrant bg-lavenderBg px-2 py-0.5 rounded-full">
-                  Me's Personal Goal
+                  Personal Goal
                 </span>
                 <h2 id="goal-title-p1" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate">
-                  Me's Goal
+                  Goal
                 </h2>
               </div>
               <p id="goal-reward-p1" class="text-xs font-semibold text-deepPlum/80 mt-1 break-words">
@@ -442,10 +451,10 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span id="goal-pill-p2" class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-skyBg px-2 py-0.5 rounded-full">
-                  Boyfriend's Personal Goal
+                  Personal Goal
                 </span>
                 <h2 id="goal-title-p2" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate">
-                  Boyfriend's Goal
+                  Goal
                 </h2>
               </div>
               <p id="goal-reward-p2" class="text-xs font-semibold text-deepPlum/80 mt-1 break-words">
@@ -1378,7 +1387,7 @@
         renderPersonalGoal('p1', totals.p1);
         renderPersonalGoal('p2', totals.p2);
 
-        // Joint Goal Together
+        // Joint Goal Together (live contribution pills)
         renderJointGoal(totals.p1, totals.p2);
 
         // Sync Star Action Modal if open
@@ -1387,170 +1396,12 @@
         // Activity Ledger
         renderHistory();
       }
-
-      function renderVisualStars(key, count) {
-        const container = document.getElementById('visual-stars-' + key);
-        if (!container) return;
-
-        if (count < 0) {
-          const deficit = Math.abs(count);
-          const shown = Math.min(deficit, 12);
-          let icons = '';
-          for (let i = 0; i < shown; i++) {
-            icons += '<span class="inline-flex items-center justify-center text-base sm:text-lg opacity-80 select-none" title="Star owed">💫</span>';
-          }
-          const extra =
-            deficit > shown
-              ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">+' +
-                (deficit - shown) +
-                ' owed</span>'
-              : '';
-          container.innerHTML =
-            '<div class="flex flex-wrap items-center justify-center gap-1">' +
-            icons +
-            extra +
-            '</div>' +
-            '<p class="w-full text-[11px] font-semibold text-rose-600 mt-0.5">' +
-            deficit +
-            ' star' +
-            (deficit === 1 ? '' : 's') +
-            ' in the negative!</p>';
-          return;
-        }
-
-        if (count === 0) {
-          container.innerHTML =
-            '<div class="flex items-center justify-center gap-1.5 text-deepPlum/45 py-1">' +
-            '<span class="text-base opacity-45">☆</span>' +
-            '<span class="text-xs font-semibold">No stars collected yet — earn your first gold star!</span>' +
-            '</div>';
-          return;
-        }
-
-        const MAX_VISIBLE = 30;
-        const visibleCount = Math.min(count, MAX_VISIBLE);
-        const overflow = count - visibleCount;
-
-        let starsHtml = '';
-        for (let idx = 0; idx < visibleCount; idx++) {
-          const isNewest = idx === visibleCount - 1;
-          const animClass = isNewest ? ' animate-[starTwinkle_2.4s_ease-in-out_infinite]' : '';
-          starsHtml +=
-            '<svg viewBox="0 0 24 24" class="w-5 h-5 sm:w-6 sm:h-6 gold-star-glow shrink-0 transition-transform hover:scale-125' +
-            animClass +
-            '" aria-hidden="true">' +
-            '<path fill="#FACC15" stroke="#D97706" stroke-width="1.4" stroke-linejoin="round" d="M12 2.4l2.85 5.78 6.38.93-4.61 4.5 1.09 6.35L12 16.96l-5.71 3 1.09-6.35-4.61-4.5 6.38-.93L12 2.4z"/>' +
-            '</svg>';
-        }
-
-        const overflowBadge =
-          overflow > 0
-            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-display font-extrabold bg-amber-100 text-amber-800 border border-amber-300">+' +
-              overflow +
-              ' more ⭐</span>'
-            : '';
-
-        container.innerHTML = starsHtml + overflowBadge;
-      }
-
-      function renderCardPermissions(loggedInKey) {
-        const badgeP1 = document.getElementById('badge-p1');
-        const badgeP2 = document.getElementById('badge-p2');
-        const actionsP1 = document.getElementById('actions-p1');
-        const actionsP2 = document.getElementById('actions-p2');
-
-        if (loggedInKey === 'p1') {
-          badgeP1.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-lavenderBg text-deepPlum border border-lavenderMid/70 shrink-0';
-          badgeP1.textContent = 'You (Locked)';
-          actionsP1.innerHTML =
-            '<div class="w-full py-2.5 px-3 rounded-2xl bg-lavenderBg/75 border border-lavenderMid/60 text-center text-xs font-semibold text-deepPlum/80">' +
-            '🔒 Only ' +
-            escapeHtml(sharedState.p2Name) +
-            ' can edit your stars' +
-            '</div>';
-
-          badgeP2.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-skyBg text-deepPlum border border-skyMid/70 shrink-0';
-          badgeP2.textContent = 'Partner (Editable)';
-          actionsP2.innerHTML =
-            '<div class="grid grid-cols-2 gap-2.5 w-full">' +
-            '<button type="button" data-open-star-modal="give" class="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-xs transition active:scale-95 cursor-pointer">' +
-            '<span>+ Give Stars</span>' +
-            '</button>' +
-            '<button type="button" data-open-star-modal="take" class="py-2.5 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer">' +
-            '<span>- Take Stars</span>' +
-            '</button>' +
-            '</div>';
-        } else {
-          badgeP2.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-skyBg text-deepPlum border border-skyMid/70 shrink-0';
-          badgeP2.textContent = 'You (Locked)';
-          actionsP2.innerHTML =
-            '<div class="w-full py-2.5 px-3 rounded-2xl bg-skyBg/75 border border-skyMid/60 text-center text-xs font-semibold text-deepPlum/80">' +
-            '🔒 Only ' +
-            escapeHtml(sharedState.p1Name) +
-            ' can edit your stars' +
-            '</div>';
-
-          badgeP1.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-lavenderBg text-deepPlum border border-lavenderMid/70 shrink-0';
-          badgeP1.textContent = 'Partner (Editable)';
-          actionsP1.innerHTML =
-            '<div class="grid grid-cols-2 gap-2.5 w-full">' +
-            '<button type="button" data-open-star-modal="give" class="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-xs transition active:scale-95 cursor-pointer">' +
-            '<span>+ Give Stars</span>' +
-            '</button>' +
-            '<button type="button" data-open-star-modal="take" class="py-2.5 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer">' +
-            '<span>- Take Stars</span>' +
-            '</button>' +
-            '</div>';
-        }
-      }
-
-      function renderPersonalGoal(key, currentStars) {
-        const isP1 = key === 'p1';
-        const name = isP1 ? sharedState.p1Name : sharedState.p2Name;
-        const target = Math.max(1, isP1 ? sharedState.p1GoalTarget : sharedState.p2GoalTarget);
-        const reward = isP1 ? sharedState.p1GoalReward : sharedState.p2GoalReward;
-        const celebrated = isP1 ? sharedState.p1Celebrated : sharedState.p2Celebrated;
-
-        const safeStars = Math.max(0, currentStars);
-        const pct = Math.min(100, Math.round((safeStars / target) * 100));
-
-        const goalPill = document.getElementById('goal-pill-' + key);
-        if (goalPill) {
-          goalPill.textContent = name + "'s Personal Goal";
-        }
-        document.getElementById('goal-title-' + key).textContent = name + "'s Goal";
-        document.getElementById('goal-reward-' + key).innerHTML =
-          'Reward: <span class="' +
-          (isP1 ? 'text-lavenderVibrant' : 'text-sky-700') +
-          '">' +
-          escapeHtml(reward) +
-          '</span>';
-        document.getElementById('goal-pct-' + key).textContent = pct + '%';
-        document.getElementById('goal-frac-' + key).textContent = currentStars + ' / ' + target + ' stars';
-        document.getElementById('goal-bar-' + key).style.width = pct + '%';
-
-        const unlockedEl = document.getElementById('goal-unlocked-' + key);
-        if (currentStars >= target) {
-          unlockedEl.classList.remove('hidden');
-          if (!celebrated) {
-            if (isP1) sharedState.p1Celebrated = true;
-            else sharedState.p2Celebrated = true;
-            persistSharedState();
-            triggerConfetti();
-          }
-        } else {
-          unlockedEl.classList.add('hidden');
-          if (celebrated) {
-            if (isP1) sharedState.p1Celebrated = false;
-            else sharedState.p2Celebrated = false;
-            persistSharedState();
-          }
-        }
-      }
-
+// ... existing code ... -->
       function renderJointGoal(p1Stars, p2Stars) {
         const target = Math.max(1, sharedState.jointGoalTarget || 50);
         const reward = sharedState.jointGoalReward || 'Weekend Getaway & Picnic';
+        const p1DisplayName = (sharedState.p1Name || '').trim() || 'Me';
+        const p2DisplayName = (sharedState.p2Name || '').trim() || 'Boyfriend';
         const p1Pos = Math.max(0, p1Stars);
         const p2Pos = Math.max(0, p2Stars);
         const combined = p1Pos + p2Pos;
@@ -1563,8 +1414,10 @@
         document.getElementById('joint-goal-frac').textContent = combined + ' / ' + target + ' stars';
         document.getElementById('joint-goal-bar').style.width = pct + '%';
 
-        document.getElementById('joint-contrib-p1').textContent = sharedState.p1Name + ': ' + p1Pos + ' ⭐';
-        document.getElementById('joint-contrib-p2').textContent = sharedState.p2Name + ': ' + p2Pos + ' ⭐';
+        const contribP1El = document.getElementById('joint-contrib-p1');
+        const contribP2El = document.getElementById('joint-contrib-p2');
+        if (contribP1El) contribP1El.textContent = p1DisplayName + ': ' + p1Pos + ' ⭐';
+        if (contribP2El) contribP2El.textContent = p2DisplayName + ': ' + p2Pos + ' ⭐';
         document.getElementById('joint-remaining-text').textContent =
           remaining === 0 ? 'Goal reached! ✨' : remaining + ' star' + (remaining === 1 ? '' : 's') + ' to go!';
 
@@ -1584,458 +1437,55 @@
           }
         }
       }
-
-      function renderHistory() {
-        const listEl = document.getElementById('history-list');
-        const filtered = sharedState.history.filter(function (entry) {
-          if (activeFilter === 'all') return true;
-          return entry.partner === activeFilter;
-        });
-
-        if (filtered.length === 0) {
-          listEl.innerHTML =
-            '<div class="text-center py-8 px-4 rounded-2xl bg-gradient-to-r from-lavenderBg/60 to-skyBg/60 border border-lavenderMid/50">' +
-            '<p class="text-2xl mb-1">🌟</p>' +
-            '<p class="font-display font-bold text-sm text-deepPlum">No stars recorded here yet!</p>' +
-            '<p class="text-xs text-deepPlum/60 mt-0.5">Tap "+ Give Stars" or "- Take Stars" under your partner\'s score to start.</p>' +
-            '</div>';
-          return;
-        }
-
-        listEl.innerHTML = filtered
-          .map(function (entry) {
-            const isGive = entry.type === 'give';
-            const recipientName = entry.partner === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-            const giverName = entry.partner === 'p1' ? sharedState.p2Name : sharedState.p1Name;
-            const canUndo = Boolean(loggedInUser && entry.partner !== loggedInUser);
-
-            return (
-              '<div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/95 border ' +
-              (isGive ? 'border-lavenderMid/60' : 'border-rose-200') +
-              ' shadow-2xs">' +
-              '<div class="flex items-start gap-3 min-w-0">' +
-              '<div class="w-9 h-9 rounded-xl ' +
-              (isGive ? 'bg-lavenderBg text-deepPlum' : 'bg-rose-50 text-rose-600') +
-              ' flex items-center justify-center font-display font-black text-sm shrink-0 mt-0.5">' +
-              (isGive ? '+' + entry.amount : '-' + entry.amount) +
-              '</div>' +
-              '<div class="min-w-0">' +
-              '<div class="flex items-center gap-1.5 flex-wrap">' +
-              '<span class="font-display font-extrabold text-xs sm:text-sm ' +
-              (isGive ? 'text-deepPlum' : 'text-rose-700') +
-              '">' +
-              (isGive ? 'Given to ' : 'Taken from ') +
-              escapeHtml(recipientName) +
-              '</span>' +
-              '<span class="text-[11px] text-deepPlum/55">by ' +
-              escapeHtml(giverName) +
-              '</span>' +
-              '</div>' +
-              '<p class="text-xs sm:text-sm text-deepPlum font-medium break-words mt-0.5">"' +
-              escapeHtml(entry.reason) +
-              '"</p>' +
-              '<p class="text-[11px] text-deepPlum/45 mt-1">' +
-              formatTime(entry.timestamp) +
-              '</p>' +
-              '</div>' +
-              '</div>' +
-              (canUndo
-                ? '<button type="button" data-undo-id="' +
-                  escapeHtml(entry.id) +
-                  '" title="Undo this entry" class="px-2.5 py-1.5 rounded-xl bg-lavenderBg hover:bg-rose-100 text-deepPlum hover:text-rose-700 text-xs font-bold transition cursor-pointer shrink-0">Undo</button>'
-                : '') +
-              '</div>'
-            );
-          })
-          .join('');
-      }
-
-      // =========================================================
-      // POP-UP GIVE / TAKE STARS MODAL
-      // =========================================================
-      function openStarModal(mode) {
-        if (!loggedInUser) return;
-        selectedMode = mode === 'take' ? 'take' : 'give';
-        selectedAmount = 1;
-
-        document.getElementById('custom-amount-input').value = '1';
-        document.getElementById('reason-input').value = '';
-        document.getElementById('reason-char-count').textContent = '0/120';
-
-        const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-        renderStarModalState(partnerName);
-
-        const modal = document.getElementById('star-action-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        setTimeout(function () {
-          document.getElementById('reason-input').focus();
-        }, 40);
-      }
-
-      function closeStarModal() {
-        const modal = document.getElementById('star-action-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-
-      function renderStarModalState(partnerName) {
-        const modalTitle = document.getElementById('star-modal-title');
-        const modalIcon = document.getElementById('star-modal-icon');
-        const modeGiveBtn = document.getElementById('modal-mode-give-btn');
-        const modeTakeBtn = document.getElementById('modal-mode-take-btn');
-        const submitBtn = document.getElementById('submit-star-btn');
-        const presetTagsContainer = document.getElementById('preset-tags-container');
-
-        const safeAmt = Math.max(1, Math.min(100, parseInt(selectedAmount, 10) || 1));
-        const starWord = safeAmt === 1 ? 'Star' : 'Stars';
-
-        if (selectedMode === 'give') {
-          modalTitle.textContent = 'Give Stars to ' + partnerName;
-          modalIcon.className =
-            'w-10 h-10 rounded-2xl bg-gradient-to-br from-lavenderVibrant to-skyVibrant text-white flex items-center justify-center text-lg shadow-xs shrink-0';
-          modalIcon.textContent = '⭐';
-          modeGiveBtn.className =
-            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white shadow-xs cursor-pointer';
-          modeTakeBtn.className =
-            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-deepPlum/70 hover:text-deepPlum cursor-pointer';
-          submitBtn.className =
-            'flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-purple-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2';
-          submitBtn.innerHTML = '<span>Give ' + safeAmt + ' ' + starWord + '</span><span>⭐</span>';
-        } else {
-          modalTitle.textContent = 'Take Stars from ' + partnerName;
-          modalIcon.className =
-            'w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 text-white flex items-center justify-center text-lg shadow-xs shrink-0';
-          modalIcon.textContent = '💔';
-          modeTakeBtn.className =
-            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-rose-400 to-pink-500 text-white shadow-xs cursor-pointer';
-          modeGiveBtn.className =
-            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-deepPlum/70 hover:text-deepPlum cursor-pointer';
-          submitBtn.className =
-            'flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-500 hover:opacity-95 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-rose-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2';
-          submitBtn.innerHTML = '<span>Take ' + safeAmt + ' ' + starWord + '</span><span>💔</span>';
-        }
-
-        document.querySelectorAll('.amount-preset-btn').forEach(function (btn) {
-          const val = parseInt(btn.getAttribute('data-amount'), 10);
-          if (val === safeAmt) {
-            btn.className =
-              selectedMode === 'give'
-                ? 'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderVibrant bg-lavenderBg text-deepPlum transition cursor-pointer'
-                : 'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-rose-400 bg-rose-50 text-rose-900 transition cursor-pointer';
-          } else {
-            btn.className =
-              'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderMid/50 bg-white text-deepPlum hover:border-lavenderVibrant transition cursor-pointer';
-          }
-        });
-
-        const presets = selectedMode === 'give' ? GIVE_PRESETS : TAKE_PRESETS;
-        presetTagsContainer.innerHTML = presets
-          .map(function (text, idx) {
-            return (
-              '<button type="button" data-preset-idx="' +
-              idx +
-              '" class="preset-tag-btn text-xs px-3 py-1.5 rounded-full border transition cursor-pointer ' +
-              (selectedMode === 'give'
-                ? 'bg-skyBg/80 hover:bg-skyBg border-skyMid text-deepPlum'
-                : 'bg-rose-50/90 hover:bg-rose-100 border-rose-200 text-rose-900') +
-              '">' +
-              escapeHtml(text) +
-              '</button>'
-            );
-          })
-          .join('');
-      }
-
-      function triggerCardFeedback(partnerKey, type) {
-        const card = document.getElementById('card-' + partnerKey);
-        const scoreEl = document.getElementById('score-display-' + partnerKey);
-        if (!card || !scoreEl) return;
-
-        card.classList.remove('animate-shake-card');
-        scoreEl.classList.remove('animate-pop-star');
-        void card.offsetWidth;
-
-        if (type === 'give') {
-          scoreEl.classList.add('animate-pop-star');
-        } else {
-          card.classList.add('animate-shake-card');
-        }
-      }
-
-      // =========================================================
-      // EDIT GOAL & ROOM SYNC MODALS
-      // =========================================================
-      function openGoalModal(key) {
-        editingGoalFor = key;
-        const targetInput = document.getElementById('goal-target-input');
-        const rewardInput = document.getElementById('goal-reward-input');
-
-        if (key === 'joint') {
-          document.getElementById('goal-modal-title').textContent = 'Edit Joint Goal Together';
-          targetInput.value = String(sharedState.jointGoalTarget || 50);
-          rewardInput.value = sharedState.jointGoalReward || 'Weekend Getaway & Picnic';
-        } else {
-          const personName = key === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-          document.getElementById('goal-modal-title').textContent = personName + "'s Personal Goal";
-          targetInput.value = String(key === 'p1' ? sharedState.p1GoalTarget : sharedState.p2GoalTarget);
-          rewardInput.value = key === 'p1' ? sharedState.p1GoalReward : sharedState.p2GoalReward;
-        }
-
-        const modal = document.getElementById('goal-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        setTimeout(function () {
-          targetInput.focus();
-        }, 40);
-      }
-
-      function closeGoalModal() {
-        const modal = document.getElementById('goal-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-
-      function openRoomModal() {
-        updateSyncIndicators();
-        document.getElementById('join-room-input').value = '';
-        const modal = document.getElementById('room-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function closeRoomModal() {
-        const modal = document.getElementById('room-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-
-      // =========================================================
-      // PASTEL CONFETTI ANIMATION
-      // =========================================================
-      let confettiParticles = [];
-      let confettiAnimId = null;
-
-      function triggerConfetti() {
-        const canvas = document.getElementById('confetti-canvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-
-        const colors = ['#8B5CF6', '#38BDF8', '#C4B5FD', '#93C5FD', '#FBBF24', '#F472B6'];
-        for (let i = 0; i < 95; i++) {
-          confettiParticles.push({
-            x: Math.random() * canvas.width,
-            y: -20 - Math.random() * (canvas.height * 0.4),
-            size: 6 + Math.random() * 6,
-            vx: (Math.random() - 0.5) * 4,
-            vy: 2.5 + Math.random() * 4,
-            rot: Math.random() * Math.PI * 2,
-            vRot: (Math.random() - 0.5) * 0.15,
-            color: colors[Math.floor(Math.random() * colors.length)]
-          });
-        }
-
-        if (!confettiAnimId) {
-          function animateConfetti() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            for (let i = 0; i < confettiParticles.length; i++) {
-              const p = confettiParticles[i];
-              p.x += p.vx;
-              p.y += p.vy;
-              p.rot += p.vRot;
-              ctx.save();
-              ctx.translate(p.x, p.y);
-              ctx.rotate(p.rot);
-              ctx.fillStyle = p.color;
-              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-              ctx.restore();
-            }
-
-            confettiParticles = confettiParticles.filter(function (p) {
-              return p.y < canvas.height + 30;
-            });
-
-            if (confettiParticles.length > 0) {
-              confettiAnimId = requestAnimationFrame(animateConfetti);
-            } else {
-              confettiAnimId = null;
-              ctx.clearRect(0, 0, canvas.width, canvas.height);
-            }
-          }
-          confettiAnimId = requestAnimationFrame(animateConfetti);
-        }
-      }
-
-      // =========================================================
-      // EVENT LISTENERS
-      // =========================================================
-      function bindEvents() {
-        // Login profile selection
-        document.getElementById('select-profile-p1').addEventListener('click', function () {
-          loginSelectedProfile = 'p1';
-          document.getElementById('login-error-text').classList.add('hidden');
-          document.getElementById('change-pin-error').classList.add('hidden');
-          renderLoginScreen();
-        });
-
-        document.getElementById('select-profile-p2').addEventListener('click', function () {
-          loginSelectedProfile = 'p2';
-          document.getElementById('login-error-text').classList.add('hidden');
-          document.getElementById('change-pin-error').classList.add('hidden');
-          renderLoginScreen();
-        });
-
-        // Toggle Change PIN form
-        document.getElementById('toggle-change-pin-btn').addEventListener('click', function () {
-          document.getElementById('login-form').classList.add('hidden');
-          document.getElementById('change-pin-form').classList.remove('hidden');
-          document.getElementById('old-pin-input').value = '';
-          document.getElementById('new-pin-input').value = '';
-          document.getElementById('change-pin-error').classList.add('hidden');
-          renderLoginScreen();
-          document.getElementById('old-pin-input').focus();
-        });
-
-        document.getElementById('cancel-change-pin-btn').addEventListener('click', function () {
-          document.getElementById('change-pin-form').classList.add('hidden');
-          document.getElementById('login-form').classList.remove('hidden');
-          document.getElementById('login-error-text').classList.add('hidden');
-          document.getElementById('login-pin-input').focus();
-        });
-
-        // Submit Login PIN
-        document.getElementById('login-form').addEventListener('submit', function (e) {
-          e.preventDefault();
-          const pinInput = document.getElementById('login-pin-input');
-          const entered = pinInput.value.trim();
-          const expected = loginSelectedProfile === 'p1' ? sharedState.p1Pin : sharedState.p2Pin;
-          const errEl = document.getElementById('login-error-text');
-
-          if (entered !== expected) {
-            errEl.textContent = 'Incorrect 4-digit PIN. Try again! (Default: 1111)';
-            errEl.classList.remove('hidden');
-            pinInput.value = '';
-            pinInput.focus();
-            return;
-          }
-
-          errEl.classList.add('hidden');
-          pinInput.value = '';
-          loggedInUser = loginSelectedProfile;
-          saveDeviceSessionUser(roomCode, loggedInUser);
-          syncViewVisibility();
-        });
-
-        // Submit Change PIN (syncs PIN to shared cloud room!)
-        document.getElementById('change-pin-form').addEventListener('submit', function (e) {
-          e.preventDefault();
-          const oldPin = document.getElementById('old-pin-input').value.trim();
-          const newPin = document.getElementById('new-pin-input').value.trim();
-          const expected = loginSelectedProfile === 'p1' ? sharedState.p1Pin : sharedState.p2Pin;
-          const errEl = document.getElementById('change-pin-error');
-
-          if (oldPin !== expected) {
-            errEl.textContent = 'Current PIN is incorrect.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-
-          if (!/^\d{4}$/.test(newPin)) {
-            errEl.textContent = 'New PIN must be exactly 4 digits.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-
-          if (loginSelectedProfile === 'p1') sharedState.p1Pin = newPin;
-          else sharedState.p2Pin = newPin;
-
+// ... existing code ... -->
           persistSharedState();
-          errEl.classList.add('hidden');
           document.getElementById('change-pin-form').classList.add('hidden');
           document.getElementById('login-form').classList.remove('hidden');
           document.getElementById('login-pin-input').value = '';
-          showToast('New PIN saved & synced! ✨', 'purple');
+          showToast('New 4-digit PIN saved & synced! 🔐', 'purple');
         });
 
-        // Switch User button
-        document.getElementById('switch-user-btn').addEventListener('click', function () {
+        // Switch User button & Active User Pill
+        function handleSwitchUser() {
           closeStarModal();
           closeGoalModal();
           closeRoomModal();
           loginSelectedProfile = loggedInUser === 'p1' ? 'p2' : 'p1';
           loggedInUser = null;
           saveDeviceSessionUser(roomCode, null);
+          document.getElementById('login-pin-input').value = '';
+          document.getElementById('login-error-text').classList.add('hidden');
+          document.getElementById('change-pin-form').classList.add('hidden');
+          document.getElementById('login-form').classList.remove('hidden');
           syncViewVisibility();
-        });
+        }
+
+        document.getElementById('switch-user-btn').addEventListener('click', handleSwitchUser);
+        document.getElementById('active-user-pill').addEventListener('click', handleSwitchUser);
 
         // Couple Room Sync Modal triggers
-        document.getElementById('room-sync-btn').addEventListener('click', openRoomModal);
-        document.getElementById('login-room-btn').addEventListener('click', openRoomModal);
-        document.getElementById('close-room-modal-btn').addEventListener('click', closeRoomModal);
-        document.getElementById('room-modal').addEventListener('click', function (e) {
-          if (e.target === this) closeRoomModal();
-        });
-
-        document.getElementById('copy-invite-link-btn').addEventListener('click', function () {
-          const inviteUrl = window.location.origin + window.location.pathname + '#room=' + roomCode;
-          copyTextToClipboard(inviteUrl, 'Sync invite link copied! Text it to your partner 💞');
-        });
-
-        document.getElementById('join-room-form').addEventListener('submit', function (e) {
-          e.preventDefault();
-          const input = document.getElementById('join-room-input');
-          const code = sanitizeRoomCode(input.value);
-          if (!code) {
-            showToast('Please enter a valid 6-character Room Code', 'rose');
-            input.focus();
-            return;
-          }
-          closeRoomModal();
-          subscribeToRoom(code);
-          showToast('Joined Couple Room ' + code + '! ✨', 'purple');
-        });
-
-        // Copy Summary button
-        document.getElementById('share-score-btn').addEventListener('click', function () {
-          const totals = calculateTotals();
-          const combined = Math.max(0, totals.p1) + Math.max(0, totals.p2);
-          const latest = sharedState.history[0];
-          const latestLine = latest
-            ? '\nLatest: ' +
-              (latest.type === 'give' ? '+' : '-') +
-              latest.amount +
-              '⭐ for ' +
-              (latest.partner === 'p1' ? sharedState.p1Name : sharedState.p2Name) +
-              ' ("' +
-              latest.reason +
-              '")'
-            : '';
-
+// ... existing code ... -->
           const summary =
-            '✨ Stars! Update (Room: ' +
-            roomCode +
-            ') ✨\n' +
-            '• ' +
+            '⭐ Stars! Scoreboard ⭐\n' +
+            '✨ ' +
             sharedState.p1Name +
             ': ' +
             totals.p1 +
-            ' / ' +
-            sharedState.p1GoalTarget +
             ' ⭐ (Goal: ' +
+            sharedState.p1GoalTarget +
+            ' — ' +
             sharedState.p1GoalReward +
             ')\n' +
-            '• ' +
+            '🌙 ' +
             sharedState.p2Name +
             ': ' +
             totals.p2 +
-            ' / ' +
-            sharedState.p2GoalTarget +
             ' ⭐ (Goal: ' +
+            sharedState.p2GoalTarget +
+            ' — ' +
             sharedState.p2GoalReward +
             ')\n' +
-            '• Joint Goal: ' +
+            '💫 Joint Goal: ' +
             combined +
             ' / ' +
             sharedState.jointGoalTarget +
@@ -2044,274 +1494,138 @@
             ')' +
             latestLine;
 
-          copyTextToClipboard(summary, 'Summary copied to clipboard! 📋');
+          copyTextToClipboard(summary, 'Stars! summary copied to clipboard 📋');
         });
 
-        // Editable Player Names (debounced cloud save)
-        document.getElementById('name-input-p1').addEventListener('input', function (e) {
+        // Editable Player Names (debounced cloud save with live sync protection)
+        const nameInputP1 = document.getElementById('name-input-p1');
+        const nameInputP2 = document.getElementById('name-input-p2');
+
+        nameInputP1.addEventListener('focus', function () {
+          isEditingNames = true;
+        });
+        nameInputP1.addEventListener('blur', function () {
+          isEditingNames = false;
+          if (!nameInputP1.value.trim()) {
+            sharedState.p1Name = 'Me';
+            nameInputP1.value = 'Me';
+            renderAll();
+            renderLoginScreen();
+          }
+          persistSharedState();
+        });
+        nameInputP1.addEventListener('input', function (e) {
           const val = e.target.value.trim();
           sharedState.p1Name = val || 'Me';
+          lastLocalNameEditAt = Date.now();
           renderAll();
           renderLoginScreen();
           clearTimeout(nameSaveTimer);
           nameSaveTimer = setTimeout(persistSharedState, 350);
         });
 
-        document.getElementById('name-input-p2').addEventListener('input', function (e) {
-          const val = e.target.value.trim();
-          sharedState.p2Name = val || 'Boyfriend';
-          renderAll();
-          renderLoginScreen();
-          clearTimeout(nameSaveTimer);
-          nameSaveTimer = setTimeout(persistSharedState, 350);
+        nameInputP2.addEventListener('focus', function () {
+          isEditingNames = true;
         });
-
-        document.getElementById('name-input-p2').addEventListener('input', function (e) {
-          const val = e.target.value.trim();
-          sharedState.p2Name = val || 'Boyfriend';
-          renderAll();
-          clearTimeout(nameSaveTimer);
-          nameSaveTimer = setTimeout(persistSharedState, 350);
-        });
-
-        // Delegated clicks for dynamically rendered Give/Take & Undo buttons
-        document.getElementById('main-app').addEventListener('click', function (e) {
-          const starModalBtn = e.target.closest('[data-open-star-modal]');
-          if (starModalBtn) {
-            openStarModal(starModalBtn.getAttribute('data-open-star-modal'));
-            return;
-          }
-
-          const undoBtn = e.target.closest('[data-undo-id]');
-          if (undoBtn) {
-            const id = undoBtn.getAttribute('data-undo-id');
-            const idx = sharedState.history.findIndex(function (item) {
-              return item.id === id;
-            });
-            if (idx === -1) return;
-            const entry = sharedState.history[idx];
-            if (!loggedInUser || entry.partner === loggedInUser) {
-              showToast('You cannot undo changes to your own stars!', 'rose');
-              return;
-            }
-            sharedState.history.splice(idx, 1);
-            persistSharedState();
+        nameInputP2.addEventListener('blur', function () {
+          isEditingNames = false;
+          if (!nameInputP2.value.trim()) {
+            sharedState.p2Name = 'Boyfriend';
+            nameInputP2.value = 'Boyfriend';
             renderAll();
-            showToast('Entry undone & synced ✨', 'purple');
+            renderLoginScreen();
           }
-        });
-
-        // Edit Goal & Celebrate buttons
-        document.getElementById('edit-goal-btn-p1').addEventListener('click', function () {
-          openGoalModal('p1');
-        });
-        document.getElementById('edit-goal-btn-p2').addEventListener('click', function () {
-          openGoalModal('p2');
-        });
-        document.getElementById('edit-joint-goal-btn').addEventListener('click', function () {
-          openGoalModal('joint');
-        });
-        document.getElementById('celebrate-btn-p1').addEventListener('click', triggerConfetti);
-        document.getElementById('celebrate-btn-p2').addEventListener('click', triggerConfetti);
-        document.getElementById('celebrate-joint-btn').addEventListener('click', triggerConfetti);
-
-        // Star Action Modal Controls
-        document.getElementById('close-star-modal-btn').addEventListener('click', closeStarModal);
-        document.getElementById('cancel-star-modal-btn').addEventListener('click', closeStarModal);
-        document.getElementById('star-action-modal').addEventListener('click', function (e) {
-          if (e.target === this) closeStarModal();
-        });
-
-        document.getElementById('modal-mode-give-btn').addEventListener('click', function () {
-          selectedMode = 'give';
-          const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-          renderStarModalState(partnerName);
-        });
-
-        document.getElementById('modal-mode-take-btn').addEventListener('click', function () {
-          selectedMode = 'take';
-          const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-          renderStarModalState(partnerName);
-        });
-
-        document.querySelectorAll('.amount-preset-btn').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            selectedAmount = parseInt(btn.getAttribute('data-amount'), 10) || 1;
-            document.getElementById('custom-amount-input').value = String(selectedAmount);
-            const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-            renderStarModalState(partnerName);
-          });
-        });
-
-        document.getElementById('custom-amount-input').addEventListener('input', function (e) {
-          let val = parseInt(e.target.value, 10);
-          if (isNaN(val) || val < 1) val = 1;
-          if (val > 100) val = 100;
-          selectedAmount = val;
-          const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-          renderStarModalState(partnerName);
-        });
-
-        document.getElementById('custom-amount-input').addEventListener('blur', function (e) {
-          e.target.value = String(selectedAmount);
-        });
-
-        document.getElementById('reason-input').addEventListener('input', function (e) {
-          document.getElementById('reason-char-count').textContent = e.target.value.length + '/120';
-        });
-
-        document.getElementById('preset-tags-container').addEventListener('click', function (e) {
-          const btn = e.target.closest('[data-preset-idx]');
-          if (!btn) return;
-          const idx = parseInt(btn.getAttribute('data-preset-idx'), 10);
-          const presets = selectedMode === 'give' ? GIVE_PRESETS : TAKE_PRESETS;
-          const text = presets[idx] || '';
-          const reasonInput = document.getElementById('reason-input');
-          reasonInput.value = text;
-          document.getElementById('reason-char-count').textContent = text.length + '/120';
-          reasonInput.focus();
-        });
-
-        // Submit Give/Take Star Form
-        document.getElementById('star-modal-form').addEventListener('submit', function (e) {
-          e.preventDefault();
-          if (!loggedInUser) return;
-
-          const reasonInput = document.getElementById('reason-input');
-          const reason = reasonInput.value.trim();
-          if (!reason) {
-            reasonInput.focus();
-            return;
-          }
-
-          const validAmount = Math.max(1, Math.min(100, parseInt(selectedAmount, 10) || 1));
-          const targetPartner = getPartnerKey(loggedInUser);
-
-          const entry = {
-            id: 'star_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-            partner: targetPartner,
-            type: selectedMode,
-            amount: validAmount,
-            reason: reason,
-            timestamp: Date.now(),
-            createdBy: loggedInUser
-          };
-
-          sharedState.history.unshift(entry);
           persistSharedState();
-
-          closeStarModal();
+        });
+        nameInputP2.addEventListener('input', function (e) {
+          const val = e.target.value.trim();
+          sharedState.p2Name = val || 'Boyfriend';
+          lastLocalNameEditAt = Date.now();
           renderAll();
-          triggerCardFeedback(targetPartner, entry.type);
-
-          const who = targetPartner === 'p1' ? sharedState.p1Name : sharedState.p2Name;
-          if (entry.type === 'give') {
-            showToast('+' + validAmount + ' ⭐ given to ' + who + '!', 'purple');
-          } else {
-            showToast('-' + validAmount + ' star' + (validAmount === 1 ? '' : 's') + ' taken from ' + who, 'rose');
-          }
+          renderLoginScreen();
+          clearTimeout(nameSaveTimer);
+          nameSaveTimer = setTimeout(persistSharedState, 350);
         });
 
-        // Goal Modal Controls
-        document.getElementById('close-goal-modal-btn').addEventListener('click', closeGoalModal);
-        document.getElementById('cancel-goal-btn').addEventListener('click', closeGoalModal);
-        document.getElementById('goal-modal').addEventListener('click', function (e) {
-          if (e.target === this) closeGoalModal();
-        });
-
-        document.getElementById('goal-form').addEventListener('submit', function (e) {
-          e.preventDefault();
-          const targetInput = document.getElementById('goal-target-input');
-          const rewardInput = document.getElementById('goal-reward-input');
-          const newTarget = Math.max(1, parseInt(targetInput.value, 10) || 1);
-          const newReward = rewardInput.value.trim();
-
-          if (!newReward) {
-            rewardInput.focus();
-            return;
-          }
-
-          if (editingGoalFor === 'joint') {
-            sharedState.jointGoalTarget = newTarget;
-            sharedState.jointGoalReward = newReward;
-            sharedState.jointCelebrated = false;
-          } else if (editingGoalFor === 'p1') {
-            sharedState.p1GoalTarget = newTarget;
-            sharedState.p1GoalReward = newReward;
-            sharedState.p1Celebrated = false;
-          } else {
-            sharedState.p2GoalTarget = newTarget;
-            sharedState.p2GoalReward = newReward;
-            sharedState.p2Celebrated = false;
-          }
-
-          persistSharedState();
-          closeGoalModal();
-          renderAll();
-          showToast(editingGoalFor === 'joint' ? 'Joint goal saved & synced! 💫' : 'Personal goal saved & synced! 🎯', 'purple');
-        });
-
-        // Ledger Filter Tabs
-        document.querySelectorAll('.filter-btn').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            activeFilter = btn.getAttribute('data-filter') || 'all';
-            document.querySelectorAll('.filter-btn').forEach(function (b) {
-              b.className =
-                'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-deepPlum/70 hover:text-deepPlum transition cursor-pointer';
-            });
-            btn.className =
-              'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-deepPlum shadow-xs transition cursor-pointer';
-            renderHistory();
-          });
-        });
-
-        // URL hash listener in case user switches room via hash
-        window.addEventListener('hashchange', function () {
-          const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]{6})/i);
-          if (hashMatch && hashMatch[1]) {
-            const nextCode = sanitizeRoomCode(hashMatch[1]);
-            if (nextCode && nextCode !== roomCode) {
-              subscribeToRoom(nextCode);
-            }
-          }
-        });
-
-        // Escape key closes open modals
+        // Keyboard Escape closes open modals
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
-            if (!document.getElementById('star-action-modal').classList.contains('hidden')) {
-              closeStarModal();
-            }
-            if (!document.getElementById('goal-modal').classList.contains('hidden')) {
-              closeGoalModal();
-            }
-            if (!document.getElementById('room-modal').classList.contains('hidden')) {
-              closeRoomModal();
-            }
-          }
-        });
-
-        // Resize confetti canvas cleanly
-        window.addEventListener('resize', function () {
-          const canvas = document.getElementById('confetti-canvas');
-          if (canvas) {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+            closeStarModal();
+            closeGoalModal();
+            closeRoomModal();
           }
         });
       }
 
-      // Initialize cleanly when DOM is ready
-      function init() {
+      // =========================================================
+      // CONFETTI ANIMATION ENGINE
+      // =========================================================
+      function triggerConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#8B5CF6', '#38BDF8', '#C4B5FD', '#93C5FD', '#FBBF24', '#F472B6'];
+        const particles = [];
+
+        for (let i = 0; i < 110; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height - canvas.height,
+            w: Math.random() * 10 + 5,
+            h: Math.random() * 6 + 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            vy: Math.random() * 4 + 2.5,
+            vx: (Math.random() - 0.5) * 3,
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 10
+          });
+        }
+
+        let frames = 0;
+        function animateConfetti() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          frames++;
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+
+          if (frames < 140) {
+            requestAnimationFrame(animateConfetti);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+
+        requestAnimationFrame(animateConfetti);
+      }
+
+      // =========================================================
+      // BOOTSTRAP APPLICATION
+      // =========================================================
+      function bootstrapApp() {
         bindEvents();
         syncViewVisibility();
         initFirebaseSync();
       }
 
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', bootstrapApp);
       } else {
-        init();
+        bootstrapApp();
       }
     })();
   </script>
