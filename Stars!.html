@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stars! ✨</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            lavenderBg: '#EDE9FE',
+            lavenderMid: '#C4B5FD',
+            lavenderVibrant: '#8B5CF6',
+            skyBg: '#E0F2FE',
+            skyMid: '#93C5FD',
+            skyVibrant: '#38BDF8',
+            deepPlum: '#1E1B4B',
+          },
+          keyframes: {
+            popStar: {
+              '0%': { transform: 'scale(1)' },
+              '45%': { transform: 'scale(1.16)' },
+              '100%': { transform: 'scale(1)' },
+            },
+            starTwinkle: {
+              '0%, 100%': { transform: 'scale(1) rotate(0deg)' },
+              '50%': { transform: 'scale(1.14) rotate(6deg)' },
+            },
+            shakeCard: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '25%': { transform: 'translateX(-6px)' },
+              '50%': { transform: 'translateX(6px)' },
+              '75%': { transform: 'translateX(-4px)' },
+            }
+          },
+          animation: {
+            'pop-star': 'popStar 0.35s ease-out',
+            'shake-card': 'shakeCard 0.35s ease-in-out',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 45%, #E0F2FE 100%);
+      color: #1E1B4B;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .dreamy-shadow {
+      box-shadow: 0 12px 32px -8px rgba(139, 92, 246, 0.16), 0 4px 12px -4px rgba(56, 189, 248, 0.14);
+    }
+    .gold-star-glow {
+      filter: drop-shadow(0 2px 4px rgba(245, 158, 11, 0.38));
+    }
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.32);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-lavenderMid/50 selection:text-deepPlum pb-14">
+
+  <!-- Confetti Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- 1. EMAIL-FREE 4-DIGIT PIN LOGIN SCREEN                    -->
+  <!-- ========================================================= -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl border-2 border-lavenderMid/70 p-6 sm:p-8 max-w-md w-full dreamy-shadow space-y-6">
+      <!-- Brand Header -->
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-lavenderVibrant to-skyVibrant text-white text-3xl shadow-md shadow-purple-200 mx-auto">
+          ⭐
+        </div>
+        <h1 class="font-display font-black text-3xl sm:text-4xl text-deepPlum tracking-tight">Stars!</h1>
+        <p class="text-xs sm:text-sm text-deepPlum/70 font-medium">
+          No email needed! Pick your profile & enter your 4-digit PIN so you can only edit each other's stars.
+        </p>
+      </div>
+
+      <!-- Profile Selector -->
+      <div class="space-y-2">
+        <span class="block text-xs font-bold uppercase tracking-wider text-deepPlum/65">Who is logging in?</span>
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            id="select-profile-p1"
+            class="p-4 rounded-2xl border-2 border-lavenderVibrant bg-lavenderBg/80 text-center transition cursor-pointer flex flex-col items-center gap-1.5"
+          >
+            <span class="text-2xl">✨</span>
+            <span id="login-name-p1" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate max-w-full">Me</span>
+          </button>
+
+          <button
+            type="button"
+            id="select-profile-p2"
+            class="p-4 rounded-2xl border-2 border-skyMid/60 bg-white/85 hover:border-skyVibrant text-center transition cursor-pointer flex flex-col items-center gap-1.5"
+          >
+            <span class="text-2xl">🌙</span>
+            <span id="login-name-p2" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate max-w-full">Boyfriend</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Unlock PIN Form -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="login-pin-input" class="text-xs font-bold uppercase tracking-wider text-deepPlum/65">
+              4-Digit PIN
+            </label>
+            <button
+              type="button"
+              id="toggle-change-pin-btn"
+              class="text-xs font-bold text-lavenderVibrant hover:text-deepPlum underline underline-offset-2 cursor-pointer"
+            >
+              Change PIN?
+            </button>
+          </div>
+          <input
+            id="login-pin-input"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="4"
+            required
+            placeholder="••••"
+            class="w-full px-4 py-3.5 rounded-2xl border-2 border-lavenderMid/70 focus:border-lavenderVibrant focus:outline-none text-center font-display font-black text-2xl tracking-[0.6em] text-deepPlum bg-white"
+          />
+          <p id="login-error-text" class="hidden text-xs font-bold text-rose-600 mt-1.5 text-center"></p>
+          <p class="text-[11px] text-deepPlum/55 text-center mt-1.5">
+            First time here? Default PIN for both profiles is <span class="font-bold text-deepPlum">1111</span>
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-base shadow-lg shadow-purple-200 transition active:scale-[0.99] cursor-pointer"
+        >
+          Unlock Stars! ✨
+        </button>
+      </form>
+
+      <!-- Change PIN Sub-Form -->
+      <form id="change-pin-form" class="hidden space-y-3.5 pt-2 border-t border-lavenderMid/50">
+        <p id="change-pin-heading" class="font-display font-extrabold text-sm text-deepPlum">
+          Set New 4-Digit PIN
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="old-pin-input" class="block text-[11px] font-bold text-deepPlum/65 mb-1">Current PIN</label>
+            <input
+              id="old-pin-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="4"
+              required
+              placeholder="1111"
+              class="w-full px-3 py-2.5 rounded-xl border-2 border-lavenderMid/70 focus:border-lavenderVibrant focus:outline-none text-center font-display font-bold text-base tracking-[0.35em] text-deepPlum bg-white"
+            />
+          </div>
+          <div>
+            <label for="new-pin-input" class="block text-[11px] font-bold text-deepPlum/65 mb-1">New 4-Digit PIN</label>
+            <input
+              id="new-pin-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="4"
+              required
+              placeholder="••••"
+              class="w-full px-3 py-2.5 rounded-xl border-2 border-skyMid/80 focus:border-skyVibrant focus:outline-none text-center font-display font-bold text-base tracking-[0.35em] text-deepPlum bg-white"
+            />
+          </div>
+        </div>
+        <p id="change-pin-error" class="hidden text-xs font-bold text-rose-600 text-center"></p>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="cancel-change-pin-btn"
+            class="px-4 py-2.5 rounded-xl bg-lavenderBg hover:bg-lavenderMid/40 text-deepPlum font-bold text-xs cursor-pointer"
+          >
+            Back
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white font-display font-extrabold text-xs shadow-sm cursor-pointer"
+          >
+            Save New PIN ✨
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. MAIN STARS! DASHBOARD                                  -->
+  <!-- ========================================================= -->
+  <div id="main-app" class="hidden max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+
+    <!-- Top Navigation Bar -->
+    <header class="glass-card rounded-3xl border-2 border-lavenderMid/60 px-4 sm:px-6 py-4 dreamy-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-lavenderVibrant to-skyVibrant text-white flex items-center justify-center text-2xl shadow-sm shrink-0">
+          ⭐
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-display font-black text-2xl sm:text-3xl text-deepPlum tracking-tight">Stars!</h1>
+            <span id="active-user-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-gradient-to-r from-lavenderBg to-skyBg text-deepPlum border border-lavenderMid/70">
+              Logged in as Me
+            </span>
+          </div>
+          <p id="permission-subtitle" class="text-xs text-deepPlum/65 font-medium mt-0.5">
+            Your stars are locked — you can give or take Boyfriend's stars!
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <button
+          type="button"
+          id="share-score-btn"
+          class="px-3.5 py-2.5 rounded-2xl bg-skyBg hover:bg-skyMid/40 text-deepPlum font-bold text-xs sm:text-sm border border-skyMid/70 transition cursor-pointer flex items-center gap-1.5"
+        >
+          <span>📋</span>
+          <span>Copy Summary</span>
+        </button>
+        <button
+          type="button"
+          id="switch-user-btn"
+          class="px-3.5 py-2.5 rounded-2xl bg-lavenderBg hover:bg-lavenderMid/40 text-deepPlum font-bold text-xs sm:text-sm border border-lavenderMid/70 transition cursor-pointer flex items-center gap-1.5"
+        >
+          <span>🔄</span>
+          <span>Switch User</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Two Side-by-Side Individual Counter Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+      <!-- Player 1 Card -->
+      <div id="card-p1" class="glass-card rounded-3xl border-2 border-lavenderMid/80 p-5 sm:p-6 dreamy-shadow flex flex-col justify-between space-y-5 transition-transform">
+        <div class="space-y-4">
+          <!-- Card Header: Editable Name + Role Badge -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-9 h-9 rounded-xl bg-lavenderBg text-deepPlum flex items-center justify-center text-lg shrink-0">✨</span>
+              <div class="min-w-0 flex-1">
+                <label for="name-input-p1" class="sr-only">Player 1 Name</label>
+                <input
+                  id="name-input-p1"
+                  type="text"
+                  maxlength="24"
+                  value="Me"
+                  title="Tap to edit name"
+                  class="w-full font-display font-extrabold text-lg sm:text-xl text-deepPlum bg-transparent hover:bg-lavenderBg/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lavenderVibrant/50 rounded-xl px-2 py-0.5 transition truncate"
+                />
+              </div>
+            </div>
+            <span id="badge-p1" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-lavenderBg text-deepPlum shrink-0">
+              You (Locked)
+            </span>
+          </div>
+
+          <!-- Star Counter Box + Visual Gold Star Pile -->
+          <div class="text-center p-4 rounded-2xl bg-gradient-to-br from-lavenderBg/80 via-white to-skyBg/70 border border-lavenderMid/60 space-y-3">
+            <div>
+              <div id="score-display-p1" class="font-display font-black text-4xl sm:text-5xl text-deepPlum tracking-tight inline-flex items-center justify-center gap-2">
+                <span id="score-num-p1">0</span>
+                <span class="text-2xl sm:text-3xl">⭐</span>
+              </div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-deepPlum/55 mt-0.5">Total Gold Stars</p>
+            </div>
+
+            <!-- Visual Gold Star Collection -->
+            <div
+              id="visual-stars-p1"
+              class="min-h-[3.5rem] max-h-32 overflow-y-auto thin-scroll p-2.5 rounded-xl bg-white/90 border border-lavenderMid/50 flex flex-wrap items-center justify-center gap-1.5"
+              aria-label="Visual gold star collection"
+            >
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Action Controls Underneath Counter -->
+          <div id="actions-p1">
+            <!-- Rendered dynamically based on logged-in user -->
+          </div>
+        </div>
+
+        <!-- Integrated Personal Goal Inside Counter Card -->
+        <div class="pt-4 border-t-2 border-dashed border-lavenderMid/70 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-lavenderVibrant bg-lavenderBg px-2 py-0.5 rounded-full">
+                  Personal Goal
+                </span>
+                <h2 id="goal-title-p1" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate">
+                  Me's Goal
+                </h2>
+              </div>
+              <p id="goal-reward-p1" class="text-xs font-semibold text-deepPlum/80 mt-1 break-words">
+                Reward: <span class="text-lavenderVibrant">Boba & Movie Night Pick</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              id="edit-goal-btn-p1"
+              class="px-2.5 py-1.5 rounded-xl bg-lavenderBg hover:bg-lavenderMid/40 text-deepPlum font-bold text-xs border border-lavenderMid/70 transition cursor-pointer shrink-0"
+            >
+              Edit Goal
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span id="goal-pct-p1" class="text-lavenderVibrant">0%</span>
+              <span id="goal-frac-p1" class="text-deepPlum">0 / 20 stars</span>
+            </div>
+            <div class="w-full h-3 bg-lavenderBg rounded-full overflow-hidden p-0.5">
+              <div id="goal-bar-p1" class="h-full bg-gradient-to-r from-lavenderMid to-lavenderVibrant rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="goal-unlocked-p1" class="hidden">
+            <div class="rounded-2xl bg-gradient-to-r from-lavenderVibrant to-purple-500 text-white px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold shadow-xs">
+              <span>🎉 Goal Reached! Claim your reward!</span>
+              <button
+                type="button"
+                id="celebrate-btn-p1"
+                class="px-2.5 py-1 rounded-lg bg-white/25 hover:bg-white/35 transition cursor-pointer shrink-0"
+              >
+                Celebrate! ✨
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player 2 Card -->
+      <div id="card-p2" class="glass-card rounded-3xl border-2 border-skyMid/80 p-5 sm:p-6 dreamy-shadow flex flex-col justify-between space-y-5 transition-transform">
+        <div class="space-y-4">
+          <!-- Card Header: Editable Name + Role Badge -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-9 h-9 rounded-xl bg-skyBg text-deepPlum flex items-center justify-center text-lg shrink-0">🌙</span>
+              <div class="min-w-0 flex-1">
+                <label for="name-input-p2" class="sr-only">Player 2 Name</label>
+                <input
+                  id="name-input-p2"
+                  type="text"
+                  maxlength="24"
+                  value="Boyfriend"
+                  title="Tap to edit name"
+                  class="w-full font-display font-extrabold text-lg sm:text-xl text-deepPlum bg-transparent hover:bg-skyBg/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-skyVibrant/50 rounded-xl px-2 py-0.5 transition truncate"
+                />
+              </div>
+            </div>
+            <span id="badge-p2" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-skyBg text-deepPlum shrink-0">
+              Partner (Editable)
+            </span>
+          </div>
+
+          <!-- Star Counter Box + Visual Gold Star Pile -->
+          <div class="text-center p-4 rounded-2xl bg-gradient-to-br from-skyBg/80 via-white to-lavenderBg/70 border border-skyMid/60 space-y-3">
+            <div>
+              <div id="score-display-p2" class="font-display font-black text-4xl sm:text-5xl text-deepPlum tracking-tight inline-flex items-center justify-center gap-2">
+                <span id="score-num-p2">0</span>
+                <span class="text-2xl sm:text-3xl">⭐</span>
+              </div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-deepPlum/55 mt-0.5">Total Gold Stars</p>
+            </div>
+
+            <!-- Visual Gold Star Collection -->
+            <div
+              id="visual-stars-p2"
+              class="min-h-[3.5rem] max-h-32 overflow-y-auto thin-scroll p-2.5 rounded-xl bg-white/90 border border-skyMid/50 flex flex-wrap items-center justify-center gap-1.5"
+              aria-label="Visual gold star collection"
+            >
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Action Controls Underneath Counter -->
+          <div id="actions-p2">
+            <!-- Rendered dynamically based on logged-in user -->
+          </div>
+        </div>
+
+        <!-- Integrated Personal Goal Inside Counter Card -->
+        <div class="pt-4 border-t-2 border-dashed border-skyMid/70 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-skyBg px-2 py-0.5 rounded-full">
+                  Personal Goal
+                </span>
+                <h2 id="goal-title-p2" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate">
+                  Boyfriend's Goal
+                </h2>
+              </div>
+              <p id="goal-reward-p2" class="text-xs font-semibold text-deepPlum/80 mt-1 break-words">
+                Reward: <span class="text-sky-700">Homemade Favorite Dinner</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              id="edit-goal-btn-p2"
+              class="px-2.5 py-1.5 rounded-xl bg-skyBg hover:bg-skyMid/40 text-deepPlum font-bold text-xs border border-skyMid/70 transition cursor-pointer shrink-0"
+            >
+              Edit Goal
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span id="goal-pct-p2" class="text-sky-700">0%</span>
+              <span id="goal-frac-p2" class="text-deepPlum">0 / 25 stars</span>
+            </div>
+            <div class="w-full h-3 bg-skyBg rounded-full overflow-hidden p-0.5">
+              <div id="goal-bar-p2" class="h-full bg-gradient-to-r from-skyMid to-skyVibrant rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="goal-unlocked-p2" class="hidden">
+            <div class="rounded-2xl bg-gradient-to-r from-sky-500 to-skyVibrant text-white px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold shadow-xs">
+              <span>🎉 Goal Reached! Claim your reward!</span>
+              <button
+                type="button"
+                id="celebrate-btn-p2"
+                class="px-2.5 py-1 rounded-lg bg-white/25 hover:bg-white/35 transition cursor-pointer shrink-0"
+              >
+                Celebrate! ✨
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Width Joint Goal Together Card -->
+    <section class="glass-card rounded-3xl border-2 border-lavenderMid/70 p-5 sm:p-6 dreamy-shadow space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-lavenderVibrant to-skyVibrant text-white flex items-center justify-center text-xl shadow-xs shrink-0">
+            💫
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="font-display font-extrabold text-lg sm:text-xl text-deepPlum">Joint Goal Together</h2>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-lavenderBg to-skyBg text-deepPlum border border-lavenderMid/60">
+                Combined Positive Stars
+              </span>
+            </div>
+            <p id="joint-goal-reward-text" class="text-xs sm:text-sm font-semibold text-deepPlum/80 mt-0.5">
+              Shared Reward: <span class="text-lavenderVibrant">Weekend Getaway & Picnic</span>
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="edit-joint-goal-btn"
+          class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-gradient-to-r from-lavenderBg to-skyBg hover:from-lavenderMid/40 hover:to-skyMid/40 text-deepPlum font-bold text-xs border border-lavenderMid/70 transition cursor-pointer shrink-0"
+        >
+          Edit Joint Goal
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-bold">
+          <span id="joint-goal-pct" class="text-lavenderVibrant">0% Complete</span>
+          <span id="joint-goal-frac" class="text-deepPlum">0 / 50 stars</span>
+        </div>
+        <div class="w-full h-4 bg-gradient-to-r from-lavenderBg to-skyBg rounded-full overflow-hidden p-0.5 border border-lavenderMid/50">
+          <div id="joint-goal-bar" class="h-full bg-gradient-to-r from-lavenderVibrant via-indigo-400 to-skyVibrant rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Individual Contribution Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs font-semibold">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lavenderBg text-deepPlum border border-lavenderMid/50">
+              <span>✨</span>
+              <span id="joint-contrib-p1">Me: 0 ⭐</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-skyBg text-deepPlum border border-skyMid/50">
+              <span>🌙</span>
+              <span id="joint-contrib-p2">Boyfriend: 0 ⭐</span>
+            </span>
+          </div>
+          <span id="joint-remaining-text" class="text-deepPlum/75">50 stars to go!</span>
+        </div>
+      </div>
+
+      <div id="joint-goal-unlocked" class="hidden">
+        <div class="rounded-2xl bg-gradient-to-r from-lavenderVibrant via-indigo-500 to-skyVibrant text-white px-4 py-3 flex items-center justify-between gap-3 shadow-md shadow-purple-200">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+            <span class="text-lg">🎉</span>
+            <span>Joint Goal Unlocked! Time for your shared reward!</span>
+          </div>
+          <button
+            type="button"
+            id="celebrate-joint-btn"
+            class="px-3 py-1.5 rounded-xl bg-white/25 hover:bg-white/35 text-white font-bold text-xs transition cursor-pointer shrink-0"
+          >
+            Celebrate! ✨
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Activity Ledger -->
+    <section class="glass-card rounded-3xl border-2 border-lavenderMid/65 p-5 sm:p-6 dreamy-shadow space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-extrabold text-lg sm:text-xl text-deepPlum">Star Ledger</h2>
+          <p class="text-xs text-deepPlum/60">Every star given or taken & why</p>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="inline-flex items-center gap-1 bg-lavenderBg/80 p-1 rounded-2xl border border-lavenderMid/60 self-start sm:self-auto">
+          <button
+            type="button"
+            data-filter="all"
+            class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-deepPlum shadow-xs transition cursor-pointer"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            data-filter="p1"
+            id="filter-btn-p1"
+            class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-deepPlum/70 hover:text-deepPlum transition cursor-pointer"
+          >
+            Me
+          </button>
+          <button
+            type="button"
+            data-filter="p2"
+            id="filter-btn-p2"
+            class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-deepPlum/70 hover:text-deepPlum transition cursor-pointer"
+          >
+            Boyfriend
+          </button>
+        </div>
+      </div>
+
+      <div id="history-list" class="space-y-2.5">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. POP-UP GIVE / TAKE STARS MODAL                         -->
+  <!-- ========================================================= -->
+  <div id="star-action-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-deepPlum/45 backdrop-blur-xs p-4">
+    <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-2 border-lavenderMid space-y-5 relative">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="star-modal-icon" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-lavenderVibrant to-skyVibrant text-white flex items-center justify-center text-lg shadow-xs shrink-0">
+            ⭐
+          </div>
+          <div>
+            <h3 id="star-modal-title" class="font-display font-extrabold text-lg sm:text-xl text-deepPlum">
+              Give Stars to Boyfriend
+            </h3>
+            <p class="text-xs text-deepPlum/60">Choose how many stars and write why</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="close-star-modal-btn"
+          aria-label="Close modal"
+          class="w-9 h-9 rounded-xl text-deepPlum/50 hover:text-deepPlum hover:bg-lavenderBg flex items-center justify-center transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Mode Switcher Pill -->
+      <div class="grid grid-cols-2 gap-2 bg-lavenderBg/80 p-1.5 rounded-2xl border border-lavenderMid/60">
+        <button
+          type="button"
+          id="modal-mode-give-btn"
+          class="py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white shadow-xs cursor-pointer"
+        >
+          + Give Stars ⭐
+        </button>
+        <button
+          type="button"
+          id="modal-mode-take-btn"
+          class="py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-deepPlum/70 hover:text-deepPlum cursor-pointer"
+        >
+          - Take Stars 💔
+        </button>
+      </div>
+
+      <form id="star-modal-form" class="space-y-4">
+        <!-- Amount Picker -->
+        <div>
+          <label for="custom-amount-input" class="block text-xs font-bold uppercase tracking-wider text-deepPlum/65 mb-2">
+            How many stars?
+          </label>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-amount="1" class="amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderVibrant bg-lavenderBg text-deepPlum transition cursor-pointer">
+              1 ⭐
+            </button>
+            <button type="button" data-amount="2" class="amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderMid/50 bg-white text-deepPlum hover:border-lavenderVibrant transition cursor-pointer">
+              2 ⭐
+            </button>
+            <button type="button" data-amount="3" class="amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderMid/50 bg-white text-deepPlum hover:border-lavenderVibrant transition cursor-pointer">
+              3 ⭐
+            </button>
+            <button type="button" data-amount="5" class="amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderMid/50 bg-white text-deepPlum hover:border-lavenderVibrant transition cursor-pointer">
+              5 ⭐
+            </button>
+            <button type="button" data-amount="10" class="amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderMid/50 bg-white text-deepPlum hover:border-lavenderVibrant transition cursor-pointer">
+              10 ⭐
+            </button>
+            <input
+              id="custom-amount-input"
+              type="number"
+              min="1"
+              max="100"
+              value="1"
+              aria-label="Custom star amount"
+              class="w-16 px-2 py-2 rounded-xl border-2 border-skyMid focus:border-skyVibrant focus:outline-none font-display font-bold text-xs sm:text-sm text-center text-deepPlum ml-auto"
+            />
+          </div>
+        </div>
+
+        <!-- Reason Input + Quick Tags -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="reason-input" class="block text-xs font-bold uppercase tracking-wider text-deepPlum/65">
+              Reason <span class="text-rose-500">*</span>
+            </label>
+            <span id="reason-char-count" class="text-xs text-deepPlum/50">0/120</span>
+          </div>
+          <input
+            id="reason-input"
+            type="text"
+            maxlength="120"
+            required
+            placeholder="e.g., Made morning coffee ☕ or Stole all the blankets 🛌"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-lavenderMid/70 focus:border-skyVibrant focus:outline-none text-sm text-deepPlum placeholder:text-deepPlum/35 transition bg-white"
+          />
+
+          <div class="mt-2.5">
+            <p class="text-[11px] font-semibold text-deepPlum/60 mb-1.5">Quick ideas (tap to fill):</p>
+            <div id="preset-tags-container" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto thin-scroll pr-0.5">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Buttons -->
+        <div class="flex items-center gap-2.5 pt-2">
+          <button
+            type="button"
+            id="cancel-star-modal-btn"
+            class="px-5 py-3 rounded-2xl bg-lavenderBg hover:bg-lavenderMid/40 text-deepPlum font-display font-bold text-sm transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            id="submit-star-btn"
+            type="submit"
+            class="flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-purple-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Give 1 Star</span>
+            <span>⭐</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 4. EDIT GOAL MODAL (PERSONAL OR JOINT)                    -->
+  <!-- ========================================================= -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-deepPlum/45 backdrop-blur-xs p-4">
+    <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-skyMid space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 id="goal-modal-title" class="font-display font-extrabold text-lg sm:text-xl text-deepPlum">
+          Edit Star Goal
+        </h3>
+        <button
+          type="button"
+          id="close-goal-modal-btn"
+          aria-label="Close goal modal"
+          class="w-9 h-9 rounded-xl text-deepPlum/50 hover:text-deepPlum hover:bg-lavenderBg flex items-center justify-center transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="goal-form" class="space-y-4">
+        <div>
+          <label for="goal-target-input" class="block text-xs font-bold uppercase tracking-wider text-deepPlum/65 mb-1.5">
+            Target Number of Stars
+          </label>
+          <input
+            id="goal-target-input"
+            type="number"
+            min="1"
+            max="5000"
+            required
+            class="w-full px-4 py-3 rounded-2xl border-2 border-lavenderMid/70 focus:border-lavenderVibrant focus:outline-none font-display font-bold text-base text-deepPlum bg-white"
+          />
+        </div>
+
+        <div>
+          <label for="goal-reward-input" class="block text-xs font-bold uppercase tracking-wider text-deepPlum/65 mb-1.5">
+            Reward Description
+          </label>
+          <input
+            id="goal-reward-input"
+            type="text"
+            maxlength="80"
+            required
+            placeholder="e.g., Weekend Getaway & Picnic"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-skyMid/70 focus:border-skyVibrant focus:outline-none text-sm text-deepPlum bg-white"
+          />
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-2">
+          <button
+            type="button"
+            id="cancel-goal-btn"
+            class="px-5 py-3 rounded-2xl bg-lavenderBg hover:bg-lavenderMid/40 text-deepPlum font-display font-bold text-sm transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-sm shadow-md cursor-pointer"
+          >
+            Save Goal ✨
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. ROCK-SOLID APPLICATION JAVASCRIPT                      -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'stars_app_v5_clean';
+
+      const DEFAULT_STATE = {
+        p1Name: 'Me',
+        p2Name: 'Boyfriend',
+        p1Pin: '1111',
+        p2Pin: '1111',
+        p1GoalTarget: 20,
+        p1GoalReward: 'Boba & Movie Night Pick',
+        p1Celebrated: false,
+        p2GoalTarget: 25,
+        p2GoalReward: 'Homemade Favorite Dinner',
+        p2Celebrated: false,
+        jointGoalTarget: 50,
+        jointGoalReward: 'Weekend Getaway & Picnic',
+        jointCelebrated: false,
+        loggedInUser: null, // 'p1' | 'p2' | null
+        history: [] // { id, partner: 'p1'|'p2', type: 'give'|'take', amount: number, reason: string, timestamp: number, createdBy: 'p1'|'p2' }
+      };
+
+      const GIVE_PRESETS = [
+        'Made coffee / tea in the morning ☕',
+        'Gave an amazing back rub 💆',
+        'Did the dishes without asking 🍽️',
+        'Listened patiently & gave great advice 💛',
+        'Planned a super cute date 🌸',
+        'Sent a sweet random text 💌'
+      ];
+
+      const TAKE_PRESETS = [
+        'Stole all the blankets last night 🛌',
+        'Said "I don\'t care" when picking dinner 🍕',
+        'Left wet towel on the bed 🧺',
+        'Forgot to text back for hours 📱',
+        'Ate the last snack without asking 🍪',
+        'Snoozed the alarm 6 times ⏰'
+      ];
+
+      // Safe localStorage loader with guaranteed valid schema
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return Object.assign({}, DEFAULT_STATE, { history: [] });
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') {
+            return Object.assign({}, DEFAULT_STATE, { history: [] });
+          }
+
+          const cleanHistory = Array.isArray(parsed.history)
+            ? parsed.history.filter(function (item) {
+                return (
+                  item &&
+                  typeof item === 'object' &&
+                  (item.partner === 'p1' || item.partner === 'p2') &&
+                  (item.type === 'give' || item.type === 'take')
+                );
+              })
+            : [];
+
+          return {
+            p1Name: typeof parsed.p1Name === 'string' && parsed.p1Name.trim() ? parsed.p1Name.trim() : DEFAULT_STATE.p1Name,
+            p2Name: typeof parsed.p2Name === 'string' && parsed.p2Name.trim() ? parsed.p2Name.trim() : DEFAULT_STATE.p2Name,
+            p1Pin: /^\d{4}$/.test(String(parsed.p1Pin || '')) ? String(parsed.p1Pin) : '1111',
+            p2Pin: /^\d{4}$/.test(String(parsed.p2Pin || '')) ? String(parsed.p2Pin) : '1111',
+            p1GoalTarget: Math.max(1, parseInt(parsed.p1GoalTarget, 10) || DEFAULT_STATE.p1GoalTarget),
+            p1GoalReward: typeof parsed.p1GoalReward === 'string' && parsed.p1GoalReward.trim() ? parsed.p1GoalReward.trim() : DEFAULT_STATE.p1GoalReward,
+            p1Celebrated: Boolean(parsed.p1Celebrated),
+            p2GoalTarget: Math.max(1, parseInt(parsed.p2GoalTarget, 10) || DEFAULT_STATE.p2GoalTarget),
+            p2GoalReward: typeof parsed.p2GoalReward === 'string' && parsed.p2GoalReward.trim() ? parsed.p2GoalReward.trim() : DEFAULT_STATE.p2GoalReward,
+            p2Celebrated: Boolean(parsed.p2Celebrated),
+            jointGoalTarget: Math.max(1, parseInt(parsed.jointGoalTarget, 10) || DEFAULT_STATE.jointGoalTarget),
+            jointGoalReward: typeof parsed.jointGoalReward === 'string' && parsed.jointGoalReward.trim() ? parsed.jointGoalReward.trim() : DEFAULT_STATE.jointGoalReward,
+            jointCelebrated: Boolean(parsed.jointCelebrated),
+            loggedInUser: parsed.loggedInUser === 'p1' || parsed.loggedInUser === 'p2' ? parsed.loggedInUser : null,
+            history: cleanHistory
+          };
+        } catch (err) {
+          return Object.assign({}, DEFAULT_STATE, { history: [] });
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota errors safely
+        }
+      }
+
+      let state = loadState();
+      let loginSelectedProfile = 'p1';
+      let selectedMode = 'give';
+      let selectedAmount = 1;
+      let activeFilter = 'all';
+      let editingGoalFor = 'p1';
+
+      // Utility helpers
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function getPartnerKey(userKey) {
+        return userKey === 'p1' ? 'p2' : 'p1';
+      }
+
+      function calculateTotals() {
+        let p1 = 0;
+        let p2 = 0;
+        for (let i = 0; i < state.history.length; i++) {
+          const item = state.history[i];
+          const amt = Math.max(1, parseInt(item.amount, 10) || 1);
+          const delta = item.type === 'take' ? -amt : amt;
+          if (item.partner === 'p1') p1 += delta;
+          else if (item.partner === 'p2') p2 += delta;
+        }
+        return { p1: p1, p2: p2 };
+      }
+
+      function formatTime(ts) {
+        try {
+          const d = new Date(ts);
+          return (
+            d.toLocaleDateString([], { month: 'short', day: 'numeric' }) +
+            ' • ' +
+            d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          );
+        } catch (e) {
+          return 'Just now';
+        }
+      }
+
+      function showToast(message, tone) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const colorClasses =
+          tone === 'rose'
+            ? 'bg-rose-500 text-white border-rose-300'
+            : 'bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white border-lavenderMid';
+
+        toast.className =
+          colorClasses +
+          ' px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-bold transition-all duration-300 transform translate-y-2 opacity-0';
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(function () {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(function () {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(function () {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 300);
+        }, 2500);
+      }
+
+      // =========================================================
+      // VIEW & LOGIN FLOW
+      // =========================================================
+      function syncViewVisibility() {
+        const loginScreen = document.getElementById('login-screen');
+        const mainApp = document.getElementById('main-app');
+
+        if (!state.loggedInUser) {
+          loginScreen.classList.remove('hidden');
+          mainApp.classList.add('hidden');
+          renderLoginScreen();
+        } else {
+          loginScreen.classList.add('hidden');
+          mainApp.classList.remove('hidden');
+          renderAll();
+        }
+      }
+
+      function renderLoginScreen() {
+        document.getElementById('login-name-p1').textContent = state.p1Name;
+        document.getElementById('login-name-p2').textContent = state.p2Name;
+
+        const btnP1 = document.getElementById('select-profile-p1');
+        const btnP2 = document.getElementById('select-profile-p2');
+
+        if (loginSelectedProfile === 'p1') {
+          btnP1.className =
+            'p-4 rounded-2xl border-2 border-lavenderVibrant bg-lavenderBg/80 text-center transition cursor-pointer flex flex-col items-center gap-1.5 shadow-xs';
+          btnP2.className =
+            'p-4 rounded-2xl border-2 border-skyMid/60 bg-white/85 hover:border-skyVibrant text-center transition cursor-pointer flex flex-col items-center gap-1.5';
+        } else {
+          btnP1.className =
+            'p-4 rounded-2xl border-2 border-lavenderMid/60 bg-white/85 hover:border-lavenderVibrant text-center transition cursor-pointer flex flex-col items-center gap-1.5';
+          btnP2.className =
+            'p-4 rounded-2xl border-2 border-skyVibrant bg-skyBg/80 text-center transition cursor-pointer flex flex-col items-center gap-1.5 shadow-xs';
+        }
+
+        const activeName = loginSelectedProfile === 'p1' ? state.p1Name : state.p2Name;
+        document.getElementById('change-pin-heading').textContent = 'Set New 4-Digit PIN for ' + activeName;
+      }
+
+      // =========================================================
+      // MAIN DASHBOARD RENDERERS
+      // =========================================================
+      function renderAll() {
+        if (!state.loggedInUser) return;
+
+        const totals = calculateTotals();
+        const currentUserKey = state.loggedInUser;
+        const partnerKey = getPartnerKey(currentUserKey);
+        const currentUserName = currentUserKey === 'p1' ? state.p1Name : state.p2Name;
+        const partnerName = partnerKey === 'p1' ? state.p1Name : state.p2Name;
+
+        // Header status
+        document.getElementById('active-user-pill').textContent = 'Logged in as ' + currentUserName;
+        document.getElementById('permission-subtitle').textContent =
+          'Your stars are locked — you can give or take ' + partnerName + "'s stars!";
+
+        // Sync editable name inputs safely without losing cursor if focused
+        const inputP1 = document.getElementById('name-input-p1');
+        const inputP2 = document.getElementById('name-input-p2');
+        if (document.activeElement !== inputP1) inputP1.value = state.p1Name;
+        if (document.activeElement !== inputP2) inputP2.value = state.p2Name;
+
+        // Filter button labels
+        document.getElementById('filter-btn-p1').textContent = state.p1Name;
+        document.getElementById('filter-btn-p2').textContent = state.p2Name;
+
+        // Numeric Totals & Visual Gold Star Collections
+        document.getElementById('score-num-p1').textContent = String(totals.p1);
+        document.getElementById('score-num-p2').textContent = String(totals.p2);
+        renderVisualStars('p1', totals.p1);
+        renderVisualStars('p2', totals.p2);
+
+        // Role Badges & Action Buttons Underneath Counters
+        renderCardPermissions(currentUserKey);
+
+        // Integrated Personal Goals inside each counter card
+        renderPersonalGoal('p1', totals.p1);
+        renderPersonalGoal('p2', totals.p2);
+
+        // Joint Goal Together
+        renderJointGoal(totals.p1, totals.p2);
+
+        // Sync Star Action Modal if open
+        renderStarModalState(partnerName);
+
+        // Activity Ledger
+        renderHistory();
+      }
+
+      function renderVisualStars(key, count) {
+        const container = document.getElementById('visual-stars-' + key);
+        if (!container) return;
+
+        if (count < 0) {
+          const deficit = Math.abs(count);
+          const shown = Math.min(deficit, 12);
+          let icons = '';
+          for (let i = 0; i < shown; i++) {
+            icons += '<span class="inline-flex items-center justify-center text-base sm:text-lg opacity-80 select-none" title="Star owed">💫</span>';
+          }
+          const extra =
+            deficit > shown
+              ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">+' +
+                (deficit - shown) +
+                ' owed</span>'
+              : '';
+          container.innerHTML =
+            '<div class="flex flex-wrap items-center justify-center gap-1">' +
+            icons +
+            extra +
+            '</div>' +
+            '<p class="w-full text-[11px] font-semibold text-rose-600 mt-0.5">' +
+            deficit +
+            ' star' +
+            (deficit === 1 ? '' : 's') +
+            ' in the negative!</p>';
+          return;
+        }
+
+        if (count === 0) {
+          container.innerHTML =
+            '<div class="flex items-center justify-center gap-1.5 text-deepPlum/45 py-1">' +
+            '<span class="text-base opacity-45">☆</span>' +
+            '<span class="text-xs font-semibold">No stars collected yet — earn your first gold star!</span>' +
+            '</div>';
+          return;
+        }
+
+        const MAX_VISIBLE = 30;
+        const visibleCount = Math.min(count, MAX_VISIBLE);
+        const overflow = count - visibleCount;
+
+        let starsHtml = '';
+        for (let idx = 0; idx < visibleCount; idx++) {
+          const isNewest = idx === visibleCount - 1;
+          const animClass = isNewest ? ' animate-[starTwinkle_2.4s_ease-in-out_infinite]' : '';
+          starsHtml +=
+            '<svg viewBox="0 0 24 24" class="w-5 h-5 sm:w-6 sm:h-6 gold-star-glow shrink-0 transition-transform hover:scale-125' +
+            animClass +
+            '" aria-hidden="true">' +
+            '<path fill="#FACC15" stroke="#D97706" stroke-width="1.4" stroke-linejoin="round" d="M12 2.4l2.85 5.78 6.38.93-4.61 4.5 1.09 6.35L12 16.96l-5.71 3 1.09-6.35-4.61-4.5 6.38-.93L12 2.4z"/>' +
+            '</svg>';
+        }
+
+        const overflowBadge =
+          overflow > 0
+            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-display font-extrabold bg-amber-100 text-amber-800 border border-amber-300">+' +
+              overflow +
+              ' more ⭐</span>'
+            : '';
+
+        container.innerHTML = starsHtml + overflowBadge;
+      }
+
+      function renderCardPermissions(loggedInKey) {
+        const badgeP1 = document.getElementById('badge-p1');
+        const badgeP2 = document.getElementById('badge-p2');
+        const actionsP1 = document.getElementById('actions-p1');
+        const actionsP2 = document.getElementById('actions-p2');
+
+        if (loggedInKey === 'p1') {
+          badgeP1.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-lavenderBg text-deepPlum border border-lavenderMid/70 shrink-0';
+          badgeP1.textContent = 'You (Locked)';
+          actionsP1.innerHTML =
+            '<div class="w-full py-2.5 px-3 rounded-2xl bg-lavenderBg/75 border border-lavenderMid/60 text-center text-xs font-semibold text-deepPlum/80">' +
+            '🔒 Only ' +
+            escapeHtml(state.p2Name) +
+            ' can edit your stars' +
+            '</div>';
+
+          badgeP2.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-skyBg text-deepPlum border border-skyMid/70 shrink-0';
+          badgeP2.textContent = 'Partner (Editable)';
+          actionsP2.innerHTML =
+            '<div class="grid grid-cols-2 gap-2.5 w-full">' +
+            '<button type="button" data-open-star-modal="give" class="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-xs transition active:scale-95 cursor-pointer">' +
+            '<span>+ Give Stars</span>' +
+            '</button>' +
+            '<button type="button" data-open-star-modal="take" class="py-2.5 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer">' +
+            '<span>- Take Stars</span>' +
+            '</button>' +
+            '</div>';
+        } else {
+          badgeP2.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-skyBg text-deepPlum border border-skyMid/70 shrink-0';
+          badgeP2.textContent = 'You (Locked)';
+          actionsP2.innerHTML =
+            '<div class="w-full py-2.5 px-3 rounded-2xl bg-skyBg/75 border border-skyMid/60 text-center text-xs font-semibold text-deepPlum/80">' +
+            '🔒 Only ' +
+            escapeHtml(state.p1Name) +
+            ' can edit your stars' +
+            '</div>';
+
+          badgeP1.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-lavenderBg text-deepPlum border border-lavenderMid/70 shrink-0';
+          badgeP1.textContent = 'Partner (Editable)';
+          actionsP1.innerHTML =
+            '<div class="grid grid-cols-2 gap-2.5 w-full">' +
+            '<button type="button" data-open-star-modal="give" class="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-xs transition active:scale-95 cursor-pointer">' +
+            '<span>+ Give Stars</span>' +
+            '</button>' +
+            '<button type="button" data-open-star-modal="take" class="py-2.5 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer">' +
+            '<span>- Take Stars</span>' +
+            '</button>' +
+            '</div>';
+        }
+      }
+
+      function renderPersonalGoal(key, currentStars) {
+        const isP1 = key === 'p1';
+        const name = isP1 ? state.p1Name : state.p2Name;
+        const target = Math.max(1, isP1 ? state.p1GoalTarget : state.p2GoalTarget);
+        const reward = isP1 ? state.p1GoalReward : state.p2GoalReward;
+        const celebrated = isP1 ? state.p1Celebrated : state.p2Celebrated;
+
+        const safeStars = Math.max(0, currentStars);
+        const pct = Math.min(100, Math.round((safeStars / target) * 100));
+
+        document.getElementById('goal-title-' + key).textContent = name + "'s Goal";
+        document.getElementById('goal-reward-' + key).innerHTML =
+          'Reward: <span class="' +
+          (isP1 ? 'text-lavenderVibrant' : 'text-sky-700') +
+          '">' +
+          escapeHtml(reward) +
+          '</span>';
+        document.getElementById('goal-pct-' + key).textContent = pct + '%';
+        document.getElementById('goal-frac-' + key).textContent = currentStars + ' / ' + target + ' stars';
+        document.getElementById('goal-bar-' + key).style.width = pct + '%';
+
+        const unlockedEl = document.getElementById('goal-unlocked-' + key);
+        if (currentStars >= target) {
+          unlockedEl.classList.remove('hidden');
+          if (!celebrated) {
+            if (isP1) state.p1Celebrated = true;
+            else state.p2Celebrated = true;
+            saveState();
+            triggerConfetti();
+          }
+        } else {
+          unlockedEl.classList.add('hidden');
+          if (celebrated) {
+            if (isP1) state.p1Celebrated = false;
+            else state.p2Celebrated = false;
+            saveState();
+          }
+        }
+      }
+
+      function renderJointGoal(p1Stars, p2Stars) {
+        const target = Math.max(1, state.jointGoalTarget || 50);
+        const reward = state.jointGoalReward || 'Weekend Getaway & Picnic';
+        const p1Pos = Math.max(0, p1Stars);
+        const p2Pos = Math.max(0, p2Stars);
+        const combined = p1Pos + p2Pos;
+        const pct = Math.min(100, Math.round((combined / target) * 100));
+        const remaining = Math.max(0, target - combined);
+
+        document.getElementById('joint-goal-reward-text').innerHTML =
+          'Shared Reward: <span class="text-lavenderVibrant">' + escapeHtml(reward) + '</span>';
+        document.getElementById('joint-goal-pct').textContent = pct + '% Complete';
+        document.getElementById('joint-goal-frac').textContent = combined + ' / ' + target + ' stars';
+        document.getElementById('joint-goal-bar').style.width = pct + '%';
+
+        document.getElementById('joint-contrib-p1').textContent = state.p1Name + ': ' + p1Pos + ' ⭐';
+        document.getElementById('joint-contrib-p2').textContent = state.p2Name + ': ' + p2Pos + ' ⭐';
+        document.getElementById('joint-remaining-text').textContent =
+          remaining === 0 ? 'Goal reached! ✨' : remaining + ' star' + (remaining === 1 ? '' : 's') + ' to go!';
+
+        const unlockedEl = document.getElementById('joint-goal-unlocked');
+        if (combined >= target) {
+          unlockedEl.classList.remove('hidden');
+          if (!state.jointCelebrated) {
+            state.jointCelebrated = true;
+            saveState();
+            triggerConfetti();
+          }
+        } else {
+          unlockedEl.classList.add('hidden');
+          if (state.jointCelebrated) {
+            state.jointCelebrated = false;
+            saveState();
+          }
+        }
+      }
+
+      function renderHistory() {
+        const listEl = document.getElementById('history-list');
+        const filtered = state.history.filter(function (entry) {
+          if (activeFilter === 'all') return true;
+          return entry.partner === activeFilter;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML =
+            '<div class="text-center py-8 px-4 rounded-2xl bg-gradient-to-r from-lavenderBg/60 to-skyBg/60 border border-lavenderMid/50">' +
+            '<p class="text-2xl mb-1">🌟</p>' +
+            '<p class="font-display font-bold text-sm text-deepPlum">No stars recorded here yet!</p>' +
+            '<p class="text-xs text-deepPlum/60 mt-0.5">Tap "+ Give Stars" or "- Take Stars" under your partner\'s score to start.</p>' +
+            '</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map(function (entry) {
+            const isGive = entry.type === 'give';
+            const recipientName = entry.partner === 'p1' ? state.p1Name : state.p2Name;
+            const giverName = entry.partner === 'p1' ? state.p2Name : state.p1Name;
+            // Only the user who created the entry (i.e. partner !== loggedInUser) can undo it
+            const canUndo = Boolean(state.loggedInUser && entry.partner !== state.loggedInUser);
+
+            return (
+              '<div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/95 border ' +
+              (isGive ? 'border-lavenderMid/60' : 'border-rose-200') +
+              ' shadow-2xs">' +
+              '<div class="flex items-start gap-3 min-w-0">' +
+              '<div class="w-9 h-9 rounded-xl ' +
+              (isGive ? 'bg-lavenderBg text-deepPlum' : 'bg-rose-50 text-rose-600') +
+              ' flex items-center justify-center font-display font-black text-sm shrink-0 mt-0.5">' +
+              (isGive ? '+' + entry.amount : '-' + entry.amount) +
+              '</div>' +
+              '<div class="min-w-0">' +
+              '<div class="flex items-center gap-1.5 flex-wrap">' +
+              '<span class="font-display font-extrabold text-xs sm:text-sm ' +
+              (isGive ? 'text-deepPlum' : 'text-rose-700') +
+              '">' +
+              (isGive ? 'Given to ' : 'Taken from ') +
+              escapeHtml(recipientName) +
+              '</span>' +
+              '<span class="text-[11px] text-deepPlum/55">by ' +
+              escapeHtml(giverName) +
+              '</span>' +
+              '</div>' +
+              '<p class="text-xs sm:text-sm text-deepPlum font-medium break-words mt-0.5">"' +
+              escapeHtml(entry.reason) +
+              '"</p>' +
+              '<p class="text-[11px] text-deepPlum/45 mt-1">' +
+              formatTime(entry.timestamp) +
+              '</p>' +
+              '</div>' +
+              '</div>' +
+              (canUndo
+                ? '<button type="button" data-undo-id="' +
+                  escapeHtml(entry.id) +
+                  '" title="Undo this entry" class="px-2.5 py-1.5 rounded-xl bg-lavenderBg hover:bg-rose-100 text-deepPlum hover:text-rose-700 text-xs font-bold transition cursor-pointer shrink-0">Undo</button>'
+                : '') +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      // =========================================================
+      // POP-UP GIVE / TAKE STARS MODAL
+      // =========================================================
+      function openStarModal(mode) {
+        if (!state.loggedInUser) return;
+        selectedMode = mode === 'take' ? 'take' : 'give';
+        selectedAmount = 1;
+
+        document.getElementById('custom-amount-input').value = '1';
+        document.getElementById('reason-input').value = '';
+        document.getElementById('reason-char-count').textContent = '0/120';
+
+        const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+        renderStarModalState(partnerName);
+
+        const modal = document.getElementById('star-action-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(function () {
+          document.getElementById('reason-input').focus();
+        }, 40);
+      }
+
+      function closeStarModal() {
+        const modal = document.getElementById('star-action-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function renderStarModalState(partnerName) {
+        const modalTitle = document.getElementById('star-modal-title');
+        const modalIcon = document.getElementById('star-modal-icon');
+        const modeGiveBtn = document.getElementById('modal-mode-give-btn');
+        const modeTakeBtn = document.getElementById('modal-mode-take-btn');
+        const submitBtn = document.getElementById('submit-star-btn');
+        const presetTagsContainer = document.getElementById('preset-tags-container');
+
+        const safeAmt = Math.max(1, Math.min(100, parseInt(selectedAmount, 10) || 1));
+        const starWord = safeAmt === 1 ? 'Star' : 'Stars';
+
+        if (selectedMode === 'give') {
+          modalTitle.textContent = 'Give Stars to ' + partnerName;
+          modalIcon.className =
+            'w-10 h-10 rounded-2xl bg-gradient-to-br from-lavenderVibrant to-skyVibrant text-white flex items-center justify-center text-lg shadow-xs shrink-0';
+          modalIcon.textContent = '⭐';
+          modeGiveBtn.className =
+            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-lavenderVibrant to-skyVibrant text-white shadow-xs cursor-pointer';
+          modeTakeBtn.className =
+            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-deepPlum/70 hover:text-deepPlum cursor-pointer';
+          submitBtn.className =
+            'flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-purple-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2';
+          submitBtn.innerHTML = '<span>Give ' + safeAmt + ' ' + starWord + '</span><span>⭐</span>';
+        } else {
+          modalTitle.textContent = 'Take Stars from ' + partnerName;
+          modalIcon.className =
+            'w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 text-white flex items-center justify-center text-lg shadow-xs shrink-0';
+          modalIcon.textContent = '💔';
+          modeTakeBtn.className =
+            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-rose-400 to-pink-500 text-white shadow-xs cursor-pointer';
+          modeGiveBtn.className =
+            'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-deepPlum/70 hover:text-deepPlum cursor-pointer';
+          submitBtn.className =
+            'flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-500 hover:opacity-95 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-rose-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2';
+          submitBtn.innerHTML = '<span>Take ' + safeAmt + ' ' + starWord + '</span><span>💔</span>';
+        }
+
+        document.querySelectorAll('.amount-preset-btn').forEach(function (btn) {
+          const val = parseInt(btn.getAttribute('data-amount'), 10);
+          if (val === safeAmt) {
+            btn.className =
+              selectedMode === 'give'
+                ? 'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderVibrant bg-lavenderBg text-deepPlum transition cursor-pointer'
+                : 'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-rose-400 bg-rose-50 text-rose-900 transition cursor-pointer';
+          } else {
+            btn.className =
+              'amount-preset-btn px-3 py-2 rounded-xl font-display font-bold text-xs sm:text-sm border-2 border-lavenderMid/50 bg-white text-deepPlum hover:border-lavenderVibrant transition cursor-pointer';
+          }
+        });
+
+        const presets = selectedMode === 'give' ? GIVE_PRESETS : TAKE_PRESETS;
+        presetTagsContainer.innerHTML = presets
+          .map(function (text, idx) {
+            return (
+              '<button type="button" data-preset-idx="' +
+              idx +
+              '" class="preset-tag-btn text-xs px-3 py-1.5 rounded-full border transition cursor-pointer ' +
+              (selectedMode === 'give'
+                ? 'bg-skyBg/80 hover:bg-skyBg border-skyMid text-deepPlum'
+                : 'bg-rose-50/90 hover:bg-rose-100 border-rose-200 text-rose-900') +
+              '">' +
+              escapeHtml(text) +
+              '</button>'
+            );
+          })
+          .join('');
+      }
+
+      function triggerCardFeedback(partnerKey, type) {
+        const card = document.getElementById('card-' + partnerKey);
+        const scoreEl = document.getElementById('score-display-' + partnerKey);
+        if (!card || !scoreEl) return;
+
+        card.classList.remove('animate-shake-card');
+        scoreEl.classList.remove('animate-pop-star');
+        void card.offsetWidth;
+
+        if (type === 'give') {
+          scoreEl.classList.add('animate-pop-star');
+        } else {
+          card.classList.add('animate-shake-card');
+        }
+      }
+
+      // =========================================================
+      // EDIT GOAL MODAL (PERSONAL & JOINT)
+      // =========================================================
+      function openGoalModal(key) {
+        editingGoalFor = key;
+        const targetInput = document.getElementById('goal-target-input');
+        const rewardInput = document.getElementById('goal-reward-input');
+
+        if (key === 'joint') {
+          document.getElementById('goal-modal-title').textContent = 'Edit Joint Goal Together';
+          targetInput.value = String(state.jointGoalTarget || 50);
+          rewardInput.value = state.jointGoalReward || 'Weekend Getaway & Picnic';
+        } else {
+          const personName = key === 'p1' ? state.p1Name : state.p2Name;
+          document.getElementById('goal-modal-title').textContent = personName + "'s Personal Goal";
+          targetInput.value = String(key === 'p1' ? state.p1GoalTarget : state.p2GoalTarget);
+          rewardInput.value = key === 'p1' ? state.p1GoalReward : state.p2GoalReward;
+        }
+
+        const modal = document.getElementById('goal-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(function () {
+          targetInput.focus();
+        }, 40);
+      }
+
+      function closeGoalModal() {
+        const modal = document.getElementById('goal-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // =========================================================
+      // PASTEL CONFETTI ANIMATION
+      // =========================================================
+      let confettiParticles = [];
+      let confettiAnimId = null;
+
+      function triggerConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#8B5CF6', '#38BDF8', '#C4B5FD', '#93C5FD', '#FBBF24', '#F472B6'];
+        for (let i = 0; i < 95; i++) {
+          confettiParticles.push({
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * (canvas.height * 0.4),
+            size: 6 + Math.random() * 6,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 2.5 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.15,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+
+        if (!confettiAnimId) {
+          function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < confettiParticles.length; i++) {
+              const p = confettiParticles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              p.rot += p.vRot;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+              ctx.restore();
+            }
+
+            confettiParticles = confettiParticles.filter(function (p) {
+              return p.y < canvas.height + 30;
+            });
+
+            if (confettiParticles.length > 0) {
+              confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+              confettiAnimId = null;
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+          }
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        }
+      }
+
+      // =========================================================
+      // EVENT LISTENERS (ALL WIRED CLEANLY ON DOMContentLoaded)
+      // =========================================================
+      function bindEvents() {
+        // Login profile selection
+        document.getElementById('select-profile-p1').addEventListener('click', function () {
+          loginSelectedProfile = 'p1';
+          document.getElementById('login-error-text').classList.add('hidden');
+          document.getElementById('change-pin-error').classList.add('hidden');
+          renderLoginScreen();
+        });
+
+        document.getElementById('select-profile-p2').addEventListener('click', function () {
+          loginSelectedProfile = 'p2';
+          document.getElementById('login-error-text').classList.add('hidden');
+          document.getElementById('change-pin-error').classList.add('hidden');
+          renderLoginScreen();
+        });
+
+        // Toggle Change PIN form
+        document.getElementById('toggle-change-pin-btn').addEventListener('click', function () {
+          document.getElementById('login-form').classList.add('hidden');
+          document.getElementById('change-pin-form').classList.remove('hidden');
+          document.getElementById('old-pin-input').value = '';
+          document.getElementById('new-pin-input').value = '';
+          document.getElementById('change-pin-error').classList.add('hidden');
+          renderLoginScreen();
+          document.getElementById('old-pin-input').focus();
+        });
+
+        document.getElementById('cancel-change-pin-btn').addEventListener('click', function () {
+          document.getElementById('change-pin-form').classList.add('hidden');
+          document.getElementById('login-form').classList.remove('hidden');
+          document.getElementById('login-error-text').classList.add('hidden');
+          document.getElementById('login-pin-input').focus();
+        });
+
+        // Submit Login PIN
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const pinInput = document.getElementById('login-pin-input');
+          const entered = pinInput.value.trim();
+          const expected = loginSelectedProfile === 'p1' ? state.p1Pin : state.p2Pin;
+          const errEl = document.getElementById('login-error-text');
+
+          if (entered !== expected) {
+            errEl.textContent = 'Incorrect 4-digit PIN. Try again! (Default: 1111)';
+            errEl.classList.remove('hidden');
+            pinInput.value = '';
+            pinInput.focus();
+            return;
+          }
+
+          errEl.classList.add('hidden');
+          pinInput.value = '';
+          state.loggedInUser = loginSelectedProfile;
+          saveState();
+          syncViewVisibility();
+        });
+
+        // Submit Change PIN
+        document.getElementById('change-pin-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const oldPin = document.getElementById('old-pin-input').value.trim();
+          const newPin = document.getElementById('new-pin-input').value.trim();
+          const expected = loginSelectedProfile === 'p1' ? state.p1Pin : state.p2Pin;
+          const errEl = document.getElementById('change-pin-error');
+
+          if (oldPin !== expected) {
+            errEl.textContent = 'Current PIN is incorrect.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          if (!/^\d{4}$/.test(newPin)) {
+            errEl.textContent = 'New PIN must be exactly 4 digits.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          if (loginSelectedProfile === 'p1') state.p1Pin = newPin;
+          else state.p2Pin = newPin;
+
+          saveState();
+          errEl.classList.add('hidden');
+          document.getElementById('change-pin-form').classList.add('hidden');
+          document.getElementById('login-form').classList.remove('hidden');
+          document.getElementById('login-pin-input').value = '';
+          showToast('New PIN saved! ✨', 'purple');
+        });
+
+        // Switch User button
+        document.getElementById('switch-user-btn').addEventListener('click', function () {
+          closeStarModal();
+          closeGoalModal();
+          loginSelectedProfile = state.loggedInUser === 'p1' ? 'p2' : 'p1';
+          state.loggedInUser = null;
+          saveState();
+          syncViewVisibility();
+        });
+
+        // Copy Summary button
+        document.getElementById('share-score-btn').addEventListener('click', function () {
+          const totals = calculateTotals();
+          const combined = Math.max(0, totals.p1) + Math.max(0, totals.p2);
+          const latest = state.history[0];
+          const latestLine = latest
+            ? '\nLatest: ' +
+              (latest.type === 'give' ? '+' : '-') +
+              latest.amount +
+              '⭐ for ' +
+              (latest.partner === 'p1' ? state.p1Name : state.p2Name) +
+              ' ("' +
+              latest.reason +
+              '")'
+            : '';
+
+          const summary =
+            '✨ Stars! Update ✨\n' +
+            '• ' +
+            state.p1Name +
+            ': ' +
+            totals.p1 +
+            ' / ' +
+            state.p1GoalTarget +
+            ' ⭐ (Goal: ' +
+            state.p1GoalReward +
+            ')\n' +
+            '• ' +
+            state.p2Name +
+            ': ' +
+            totals.p2 +
+            ' / ' +
+            state.p2GoalTarget +
+            ' ⭐ (Goal: ' +
+            state.p2GoalReward +
+            ')\n' +
+            '• Joint Goal: ' +
+            combined +
+            ' / ' +
+            state.jointGoalTarget +
+            ' ⭐ (' +
+            state.jointGoalReward +
+            ')' +
+            latestLine;
+
+          const textarea = document.createElement('textarea');
+          textarea.value = summary;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand('copy');
+            showToast('Summary copied to clipboard! 📋', 'purple');
+          } catch (e) {
+            showToast('Could not copy summary', 'rose');
+          }
+          document.body.removeChild(textarea);
+        });
+
+        // Editable Player Names
+        document.getElementById('name-input-p1').addEventListener('input', function (e) {
+          const val = e.target.value.trim();
+          state.p1Name = val || 'Me';
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('name-input-p2').addEventListener('input', function (e) {
+          const val = e.target.value.trim();
+          state.p2Name = val || 'Boyfriend';
+          saveState();
+          renderAll();
+        });
+
+        // Delegated clicks for dynamically rendered Give/Take buttons in player cards
+        document.getElementById('main-app').addEventListener('click', function (e) {
+          const starModalBtn = e.target.closest('[data-open-star-modal]');
+          if (starModalBtn) {
+            openStarModal(starModalBtn.getAttribute('data-open-star-modal'));
+            return;
+          }
+
+          const undoBtn = e.target.closest('[data-undo-id]');
+          if (undoBtn) {
+            const id = undoBtn.getAttribute('data-undo-id');
+            const idx = state.history.findIndex(function (item) {
+              return item.id === id;
+            });
+            if (idx === -1) return;
+            const entry = state.history[idx];
+            if (!state.loggedInUser || entry.partner === state.loggedInUser) {
+              showToast('You cannot undo changes to your own stars!', 'rose');
+              return;
+            }
+            state.history.splice(idx, 1);
+            saveState();
+            renderAll();
+            showToast('Entry undone & totals updated ✨', 'purple');
+          }
+        });
+
+        // Edit Goal & Celebrate buttons
+        document.getElementById('edit-goal-btn-p1').addEventListener('click', function () {
+          openGoalModal('p1');
+        });
+        document.getElementById('edit-goal-btn-p2').addEventListener('click', function () {
+          openGoalModal('p2');
+        });
+        document.getElementById('edit-joint-goal-btn').addEventListener('click', function () {
+          openGoalModal('joint');
+        });
+        document.getElementById('celebrate-btn-p1').addEventListener('click', triggerConfetti);
+        document.getElementById('celebrate-btn-p2').addEventListener('click', triggerConfetti);
+        document.getElementById('celebrate-joint-btn').addEventListener('click', triggerConfetti);
+
+        // Star Action Modal Controls
+        document.getElementById('close-star-modal-btn').addEventListener('click', closeStarModal);
+        document.getElementById('cancel-star-modal-btn').addEventListener('click', closeStarModal);
+        document.getElementById('star-action-modal').addEventListener('click', function (e) {
+          if (e.target === this) closeStarModal();
+        });
+
+        document.getElementById('modal-mode-give-btn').addEventListener('click', function () {
+          selectedMode = 'give';
+          const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+          renderStarModalState(partnerName);
+        });
+
+        document.getElementById('modal-mode-take-btn').addEventListener('click', function () {
+          selectedMode = 'take';
+          const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+          renderStarModalState(partnerName);
+        });
+
+        document.querySelectorAll('.amount-preset-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedAmount = parseInt(btn.getAttribute('data-amount'), 10) || 1;
+            document.getElementById('custom-amount-input').value = String(selectedAmount);
+            const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+            renderStarModalState(partnerName);
+          });
+        });
+
+        document.getElementById('custom-amount-input').addEventListener('input', function (e) {
+          let val = parseInt(e.target.value, 10);
+          if (isNaN(val) || val < 1) val = 1;
+          if (val > 100) val = 100;
+          selectedAmount = val;
+          const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+          renderStarModalState(partnerName);
+        });
+
+        document.getElementById('custom-amount-input').addEventListener('blur', function (e) {
+          e.target.value = String(selectedAmount);
+        });
+
+        document.getElementById('reason-input').addEventListener('input', function (e) {
+          document.getElementById('reason-char-count').textContent = e.target.value.length + '/120';
+        });
+
+        // Preset reason pill clicks (delegated)
+        document.getElementById('preset-tags-container').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-preset-idx]');
+          if (!btn) return;
+          const idx = parseInt(btn.getAttribute('data-preset-idx'), 10);
+          const presets = selectedMode === 'give' ? GIVE_PRESETS : TAKE_PRESETS;
+          const text = presets[idx] || '';
+          const reasonInput = document.getElementById('reason-input');
+          reasonInput.value = text;
+          document.getElementById('reason-char-count').textContent = text.length + '/120';
+          reasonInput.focus();
+        });
+
+        // Submit Give/Take Star Form
+        document.getElementById('star-modal-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!state.loggedInUser) return;
+
+          const reasonInput = document.getElementById('reason-input');
+          const reason = reasonInput.value.trim();
+          if (!reason) {
+            reasonInput.focus();
+            return;
+          }
+
+          const validAmount = Math.max(1, Math.min(100, parseInt(selectedAmount, 10) || 1));
+          const targetPartner = getPartnerKey(state.loggedInUser);
+
+          const entry = {
+            id: 'star_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            partner: targetPartner,
+            type: selectedMode,
+            amount: validAmount,
+            reason: reason,
+            timestamp: Date.now(),
+            createdBy: state.loggedInUser
+          };
+
+          state.history.unshift(entry);
+          saveState();
+
+          closeStarModal();
+          renderAll();
+          triggerCardFeedback(targetPartner, entry.type);
+
+          const who = targetPartner === 'p1' ? state.p1Name : state.p2Name;
+          if (entry.type === 'give') {
+            showToast('+' + validAmount + ' ⭐ given to ' + who + '!', 'purple');
+          } else {
+            showToast('-' + validAmount + ' star' + (validAmount === 1 ? '' : 's') + ' taken from ' + who, 'rose');
+          }
+        });
+
+        // Goal Modal Controls
+        document.getElementById('close-goal-modal-btn').addEventListener('click', closeGoalModal);
+        document.getElementById('cancel-goal-btn').addEventListener('click', closeGoalModal);
+        document.getElementById('goal-modal').addEventListener('click', function (e) {
+          if (e.target === this) closeGoalModal();
+        });
+
+        document.getElementById('goal-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const targetInput = document.getElementById('goal-target-input');
+          const rewardInput = document.getElementById('goal-reward-input');
+          const newTarget = Math.max(1, parseInt(targetInput.value, 10) || 1);
+          const newReward = rewardInput.value.trim();
+
+          if (!newReward) {
+            rewardInput.focus();
+            return;
+          }
+
+          if (editingGoalFor === 'joint') {
+            state.jointGoalTarget = newTarget;
+            state.jointGoalReward = newReward;
+            state.jointCelebrated = false;
+          } else if (editingGoalFor === 'p1') {
+            state.p1GoalTarget = newTarget;
+            state.p1GoalReward = newReward;
+            state.p1Celebrated = false;
+          } else {
+            state.p2GoalTarget = newTarget;
+            state.p2GoalReward = newReward;
+            state.p2Celebrated = false;
+          }
+
+          saveState();
+          closeGoalModal();
+          renderAll();
+          showToast(editingGoalFor === 'joint' ? 'Joint goal saved! 💫' : 'Personal goal saved! 🎯', 'purple');
+        });
+
+        // Ledger Filter Tabs
+        document.querySelectorAll('.filter-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activeFilter = btn.getAttribute('data-filter') || 'all';
+            document.querySelectorAll('.filter-btn').forEach(function (b) {
+              b.className =
+                'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold text-deepPlum/70 hover:text-deepPlum transition cursor-pointer';
+            });
+            btn.className =
+              'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-deepPlum shadow-xs transition cursor-pointer';
+            renderHistory();
+          });
+        });
+
+        // Escape key closes open modals
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (!document.getElementById('star-action-modal').classList.contains('hidden')) {
+              closeStarModal();
+            }
+            if (!document.getElementById('goal-modal').classList.contains('hidden')) {
+              closeGoalModal();
+            }
+          }
+        });
+
+        // Resize confetti canvas cleanly
+        window.addEventListener('resize', function () {
+          const canvas = document.getElementById('confetti-canvas');
+          if (canvas) {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+          }
+        });
+      }
+
+      // Initialize cleanly when DOM is ready
+      function init() {
+        bindEvents();
+        syncViewVisibility();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
