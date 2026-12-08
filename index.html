@@ -107,6 +107,20 @@
         <p class="text-xs sm:text-sm text-deepPlum/70 font-medium">
           No email needed! Pick your profile & enter your 4-digit PIN so you can only edit each other's stars.
         </p>
+        <!-- Couple Room Sync Strip on Login Screen -->
+        <div class="pt-1 flex items-center justify-center gap-2 flex-wrap">
+          <span id="login-sync-pill" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-skyBg/90 text-deepPlum border border-skyMid/70">
+            <span id="login-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="login-sync-label">Connecting Room...</span>
+          </span>
+          <button
+            type="button"
+            id="login-room-btn"
+            class="text-[11px] font-extrabold text-lavenderVibrant hover:text-deepPlum underline underline-offset-2 cursor-pointer"
+          >
+            Room Code / Link
+          </button>
+        </div>
       </div>
 
       <!-- Profile Selector -->
@@ -240,16 +254,16 @@
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="font-display font-black text-2xl sm:text-3xl text-deepPlum tracking-tight">Stars!</h1>
             <span id="active-user-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-gradient-to-r from-lavenderBg to-skyBg text-deepPlum border border-lavenderMid/70">
-              Logged in as Me
-            </span>
-          </div>
-          <p id="permission-subtitle" class="text-xs text-deepPlum/65 font-medium mt-0.5">
-            Your stars are locked — you can give or take Boyfriend's stars!
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 self-start sm:self-center">
+      <div class="flex items-center gap-2 self-start sm:self-center flex-wrap">
+        <button
+          type="button"
+          id="room-sync-btn"
+          title="Manage Couple Sync Room & Invite Link"
+          class="px-3.5 py-2.5 rounded-2xl bg-white/90 hover:bg-skyBg/70 text-deepPlum font-bold text-xs sm:text-sm border border-lavenderMid/70 transition cursor-pointer flex items-center gap-2 shadow-2xs"
+        >
+          <span id="header-sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="header-sync-text">Room: ------</span>
+        </button>
         <button
           type="button"
           id="share-score-btn"
@@ -781,15 +795,101 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- 5. ROCK-SOLID APPLICATION JAVASCRIPT                      -->
+  <!-- 5. COUPLE PHONE SYNC / ROOM CODE MODAL                    -->
   <!-- ========================================================= -->
-  <script>
+  <div id="room-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-deepPlum/45 backdrop-blur-xs p-4">
+    <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border-2 border-lavenderMid space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-lavenderVibrant to-skyVibrant text-white flex items-center justify-center text-lg shadow-xs shrink-0">
+            💞
+          </div>
+          <div>
+            <h3 class="font-display font-extrabold text-lg sm:text-xl text-deepPlum">
+              Sync Both Phones
+            </h3>
+            <p class="text-xs text-deepPlum/65">Real-time shared Couple Room (no email needed)</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="close-room-modal-btn"
+          aria-label="Close room modal"
+          class="w-9 h-9 rounded-xl text-deepPlum/50 hover:text-deepPlum hover:bg-lavenderBg flex items-center justify-center transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Current Room Code & One-Tap Invite Link -->
+      <div class="p-4 rounded-2xl bg-gradient-to-br from-lavenderBg/80 via-white to-skyBg/80 border border-lavenderMid/70 space-y-3 text-center">
+        <div class="flex items-center justify-center gap-2">
+          <span id="modal-sync-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-deepPlum border border-skyMid/70">
+            <span id="modal-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="modal-sync-status">Live Cloud Sync Active</span>
+          </span>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-deepPlum/55">Your Couple Room Code</p>
+          <div id="room-code-display" class="font-display font-black text-3xl tracking-[0.25em] text-deepPlum mt-0.5 select-all">
+            ------
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="copy-invite-link-btn"
+          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-lavenderVibrant to-skyVibrant hover:opacity-95 text-white font-display font-extrabold text-xs sm:text-sm shadow-md shadow-purple-200 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>🔗</span>
+          <span>Copy Invite Link for Partner</span>
+        </button>
+        <p class="text-[11px] text-deepPlum/60 leading-relaxed">
+          Text this link to your boyfriend — when he opens it on his phone, both devices automatically connect to this exact room!
+        </p>
+      </div>
+
+      <!-- Join an Existing Room Code -->
+      <form id="join-room-form" class="space-y-3 pt-1 border-t border-lavenderMid/50">
+        <label for="join-room-input" class="block text-xs font-bold uppercase tracking-wider text-deepPlum/65">
+          Or Enter Partner's 6-Character Room Code
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            id="join-room-input"
+            type="text"
+            maxlength="6"
+            placeholder="e.g. STAR42"
+            class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-skyMid/80 focus:border-skyVibrant focus:outline-none font-display font-extrabold text-base uppercase tracking-[0.2em] text-center text-deepPlum bg-white"
+          />
+          <button
+            type="submit"
+            class="px-4 py-2.5 rounded-2xl bg-skyBg hover:bg-skyMid/45 text-deepPlum font-display font-extrabold text-xs sm:text-sm border border-skyMid transition cursor-pointer shrink-0"
+          >
+            Join Room
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 6. REAL-TIME FIREBASE SYNC & APPLICATION JAVASCRIPT       -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'stars_app_v5_clean';
+      const ROOM_STORAGE_PREFIX = 'stars_app_room_cache_v6_';
+      const ACTIVE_ROOM_KEY = 'stars_active_room_code_v6';
+      const SESSION_USER_PREFIX = 'stars_session_user_v6_';
 
-      const DEFAULT_STATE = {
+      const DEFAULT_SHARED_STATE = {
         p1Name: 'Me',
         p2Name: 'Boyfriend',
         p1Pin: '1111',
@@ -803,7 +903,6 @@
         jointGoalTarget: 50,
         jointGoalReward: 'Weekend Getaway & Picnic',
         jointCelebrated: false,
-        loggedInUser: null, // 'p1' | 'p2' | null
         history: [] // { id, partner: 'p1'|'p2', type: 'give'|'take', amount: number, reason: string, timestamp: number, createdBy: 'p1'|'p2' }
       };
 
@@ -825,63 +924,294 @@
         'Snoozed the alarm 6 times ⏰'
       ];
 
-      // Safe localStorage loader with guaranteed valid schema
-      function loadState() {
+      // =========================================================
+      // COUPLE ROOM CODE HELPERS (URL HASH #room=XXXXXX)
+      // =========================================================
+      function sanitizeRoomCode(raw) {
+        const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        return cleaned.length === 6 ? cleaned : '';
+      }
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return code;
+      }
+
+      function resolveInitialRoomCode() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return Object.assign({}, DEFAULT_STATE, { history: [] });
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== 'object') {
-            return Object.assign({}, DEFAULT_STATE, { history: [] });
+          const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]{6})/i);
+          if (hashMatch && hashMatch[1]) {
+            const fromHash = sanitizeRoomCode(hashMatch[1]);
+            if (fromHash) {
+              localStorage.setItem(ACTIVE_ROOM_KEY, fromHash);
+              return fromHash;
+            }
           }
-
-          const cleanHistory = Array.isArray(parsed.history)
-            ? parsed.history.filter(function (item) {
-                return (
-                  item &&
-                  typeof item === 'object' &&
-                  (item.partner === 'p1' || item.partner === 'p2') &&
-                  (item.type === 'give' || item.type === 'take')
-                );
-              })
-            : [];
-
-          return {
-            p1Name: typeof parsed.p1Name === 'string' && parsed.p1Name.trim() ? parsed.p1Name.trim() : DEFAULT_STATE.p1Name,
-            p2Name: typeof parsed.p2Name === 'string' && parsed.p2Name.trim() ? parsed.p2Name.trim() : DEFAULT_STATE.p2Name,
-            p1Pin: /^\d{4}$/.test(String(parsed.p1Pin || '')) ? String(parsed.p1Pin) : '1111',
-            p2Pin: /^\d{4}$/.test(String(parsed.p2Pin || '')) ? String(parsed.p2Pin) : '1111',
-            p1GoalTarget: Math.max(1, parseInt(parsed.p1GoalTarget, 10) || DEFAULT_STATE.p1GoalTarget),
-            p1GoalReward: typeof parsed.p1GoalReward === 'string' && parsed.p1GoalReward.trim() ? parsed.p1GoalReward.trim() : DEFAULT_STATE.p1GoalReward,
-            p1Celebrated: Boolean(parsed.p1Celebrated),
-            p2GoalTarget: Math.max(1, parseInt(parsed.p2GoalTarget, 10) || DEFAULT_STATE.p2GoalTarget),
-            p2GoalReward: typeof parsed.p2GoalReward === 'string' && parsed.p2GoalReward.trim() ? parsed.p2GoalReward.trim() : DEFAULT_STATE.p2GoalReward,
-            p2Celebrated: Boolean(parsed.p2Celebrated),
-            jointGoalTarget: Math.max(1, parseInt(parsed.jointGoalTarget, 10) || DEFAULT_STATE.jointGoalTarget),
-            jointGoalReward: typeof parsed.jointGoalReward === 'string' && parsed.jointGoalReward.trim() ? parsed.jointGoalReward.trim() : DEFAULT_STATE.jointGoalReward,
-            jointCelebrated: Boolean(parsed.jointCelebrated),
-            loggedInUser: parsed.loggedInUser === 'p1' || parsed.loggedInUser === 'p2' ? parsed.loggedInUser : null,
-            history: cleanHistory
-          };
-        } catch (err) {
-          return Object.assign({}, DEFAULT_STATE, { history: [] });
+          const saved = sanitizeRoomCode(localStorage.getItem(ACTIVE_ROOM_KEY));
+          if (saved) {
+            updateUrlHash(saved);
+            return saved;
+          }
+        } catch (e) {
+          // Ignore storage access errors
         }
-      }
-
-      function saveState() {
+        const fresh = generateRoomCode();
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          // Ignore storage quota errors safely
+          localStorage.setItem(ACTIVE_ROOM_KEY, fresh);
+        } catch (e) {}
+        updateUrlHash(fresh);
+        return fresh;
+      }
+
+      function updateUrlHash(code) {
+        try {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '#room=' + code);
+          } else {
+            window.location.hash = 'room=' + code;
+          }
+        } catch (e) {
+          // Ignore iframe history restrictions
         }
       }
 
-      let state = loadState();
+      function normalizeSharedState(raw) {
+        const parsed = raw && typeof raw === 'object' ? raw : {};
+        const cleanHistory = Array.isArray(parsed.history)
+          ? parsed.history.filter(function (item) {
+              return (
+                item &&
+                typeof item === 'object' &&
+                (item.partner === 'p1' || item.partner === 'p2') &&
+                (item.type === 'give' || item.type === 'take')
+              );
+            })
+          : [];
+
+        return {
+          p1Name: typeof parsed.p1Name === 'string' && parsed.p1Name.trim() ? parsed.p1Name.trim() : DEFAULT_SHARED_STATE.p1Name,
+          p2Name: typeof parsed.p2Name === 'string' && parsed.p2Name.trim() ? parsed.p2Name.trim() : DEFAULT_SHARED_STATE.p2Name,
+          p1Pin: /^\d{4}$/.test(String(parsed.p1Pin || '')) ? String(parsed.p1Pin) : '1111',
+          p2Pin: /^\d{4}$/.test(String(parsed.p2Pin || '')) ? String(parsed.p2Pin) : '1111',
+          p1GoalTarget: Math.max(1, parseInt(parsed.p1GoalTarget, 10) || DEFAULT_SHARED_STATE.p1GoalTarget),
+          p1GoalReward: typeof parsed.p1GoalReward === 'string' && parsed.p1GoalReward.trim() ? parsed.p1GoalReward.trim() : DEFAULT_SHARED_STATE.p1GoalReward,
+          p1Celebrated: Boolean(parsed.p1Celebrated),
+          p2GoalTarget: Math.max(1, parseInt(parsed.p2GoalTarget, 10) || DEFAULT_SHARED_STATE.p2GoalTarget),
+          p2GoalReward: typeof parsed.p2GoalReward === 'string' && parsed.p2GoalReward.trim() ? parsed.p2GoalReward.trim() : DEFAULT_SHARED_STATE.p2GoalReward,
+          p2Celebrated: Boolean(parsed.p2Celebrated),
+          jointGoalTarget: Math.max(1, parseInt(parsed.jointGoalTarget, 10) || DEFAULT_SHARED_STATE.jointGoalTarget),
+          jointGoalReward: typeof parsed.jointGoalReward === 'string' && parsed.jointGoalReward.trim() ? parsed.jointGoalReward.trim() : DEFAULT_SHARED_STATE.jointGoalReward,
+          jointCelebrated: Boolean(parsed.jointCelebrated),
+          history: cleanHistory
+        };
+      }
+
+      function loadLocalRoomCache(code) {
+        try {
+          const raw = localStorage.getItem(ROOM_STORAGE_PREFIX + code);
+          if (!raw) return normalizeSharedState(DEFAULT_SHARED_STATE);
+          return normalizeSharedState(JSON.parse(raw));
+        } catch (e) {
+          return normalizeSharedState(DEFAULT_SHARED_STATE);
+        }
+      }
+
+      function saveLocalRoomCache(code, data) {
+        try {
+          localStorage.setItem(ROOM_STORAGE_PREFIX + code, JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      function loadDeviceSessionUser(code) {
+        try {
+          const val = localStorage.getItem(SESSION_USER_PREFIX + code);
+          return val === 'p1' || val === 'p2' ? val : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveDeviceSessionUser(code, userKey) {
+        try {
+          if (userKey === 'p1' || userKey === 'p2') {
+            localStorage.setItem(SESSION_USER_PREFIX + code, userKey);
+          } else {
+            localStorage.removeItem(SESSION_USER_PREFIX + code);
+          }
+        } catch (e) {}
+      }
+
+      // =========================================================
+      // APPLICATION STATE & FIREBASE CLOUD SYNC SETUP
+      // =========================================================
+      let roomCode = resolveInitialRoomCode();
+      let sharedState = loadLocalRoomCache(roomCode);
+      let loggedInUser = loadDeviceSessionUser(roomCode); // Per-phone login session!
+
       let loginSelectedProfile = 'p1';
       let selectedMode = 'give';
       let selectedAmount = 1;
       let activeFilter = 'all';
       let editingGoalFor = 'p1';
+
+      // Firebase instances & sync status
+      let db = null;
+      let auth = null;
+      let firebaseReady = false;
+      let syncMode = 'connecting'; // 'connecting' | 'synced' | 'offline'
+      let unsubscribeRoom = null;
+      let nameSaveTimer = null;
+
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'stars-couples-app';
+
+      function getRoomDocRef(code) {
+        // Strict path rule: /artifacts/{appId}/public/data/{collectionName}/{documentId}
+        return doc(db, 'artifacts', appId, 'public', 'data', 'stars_rooms', code);
+      }
+
+      function updateSyncIndicators() {
+        const headerDot = document.getElementById('header-sync-dot');
+        const headerText = document.getElementById('header-sync-text');
+        const loginDot = document.getElementById('login-sync-dot');
+        const loginLabel = document.getElementById('login-sync-label');
+        const modalDot = document.getElementById('modal-sync-dot');
+        const modalStatus = document.getElementById('modal-sync-status');
+        const roomDisplay = document.getElementById('room-code-display');
+
+        if (roomDisplay) roomDisplay.textContent = roomCode;
+
+        if (syncMode === 'synced') {
+          if (headerDot) headerDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0';
+          if (headerText) headerText.textContent = 'Synced • ' + roomCode;
+          if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          if (loginLabel) loginLabel.textContent = 'Synced • Room: ' + roomCode;
+          if (modalDot) modalDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          if (modalStatus) modalStatus.textContent = 'Live Cloud Sync Active';
+        } else if (syncMode === 'connecting') {
+          if (headerDot) headerDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+          if (headerText) headerText.textContent = 'Syncing • ' + roomCode;
+          if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          if (loginLabel) loginLabel.textContent = 'Connecting • Room: ' + roomCode;
+          if (modalDot) modalDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          if (modalStatus) modalStatus.textContent = 'Connecting to Cloud...';
+        } else {
+          if (headerDot) headerDot.className = 'w-2.5 h-2.5 rounded-full bg-skyVibrant shrink-0';
+          if (headerText) headerText.textContent = 'Local • ' + roomCode;
+          if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-skyVibrant';
+          if (loginLabel) loginLabel.textContent = 'Local Mode • Room: ' + roomCode;
+          if (modalDot) modalDot.className = 'w-2 h-2 rounded-full bg-skyVibrant';
+          if (modalStatus) modalStatus.textContent = 'Offline / Local Device Cache';
+        }
+      }
+
+      async function persistSharedState() {
+        saveLocalRoomCache(roomCode, sharedState);
+        if (!firebaseReady || !db || !auth || !auth.currentUser) {
+          return;
+        }
+        try {
+          const payload = Object.assign({}, sharedState, {
+            updatedAt: Date.now(),
+            updatedByUid: auth.currentUser.uid
+          });
+          await setDoc(getRoomDocRef(roomCode), payload, { merge: true });
+        } catch (err) {
+          syncMode = 'offline';
+          updateSyncIndicators();
+        }
+      }
+
+      function subscribeToRoom(code) {
+        if (unsubscribeRoom) {
+          unsubscribeRoom();
+          unsubscribeRoom = null;
+        }
+
+        roomCode = code;
+        try {
+          localStorage.setItem(ACTIVE_ROOM_KEY, roomCode);
+        } catch (e) {}
+        updateUrlHash(roomCode);
+
+        sharedState = loadLocalRoomCache(roomCode);
+        loggedInUser = loadDeviceSessionUser(roomCode);
+
+        if (!firebaseReady || !db || !auth || !auth.currentUser) {
+          syncMode = 'offline';
+          updateSyncIndicators();
+          syncViewVisibility();
+          return;
+        }
+
+        syncMode = 'connecting';
+        updateSyncIndicators();
+        syncViewVisibility();
+
+        const roomRef = getRoomDocRef(roomCode);
+        unsubscribeRoom = onSnapshot(
+          roomRef,
+          function (snapshot) {
+            syncMode = 'synced';
+            updateSyncIndicators();
+
+            if (snapshot.exists()) {
+              const incoming = normalizeSharedState(snapshot.data());
+              sharedState = incoming;
+              saveLocalRoomCache(roomCode, sharedState);
+              if (!loggedInUser) {
+                renderLoginScreen();
+              } else {
+                renderAll();
+              }
+            } else {
+              // Initialize this new room document in Firestore
+              persistSharedState();
+            }
+          },
+          function () {
+            syncMode = 'offline';
+            updateSyncIndicators();
+          }
+        );
+      }
+
+      async function initFirebaseSync() {
+        try {
+          if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+            syncMode = 'offline';
+            updateSyncIndicators();
+            return;
+          }
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          // Authenticate first (custom token priority, then anonymous)
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          if (!auth.currentUser) {
+            syncMode = 'offline';
+            updateSyncIndicators();
+            return;
+          }
+
+          firebaseReady = true;
+          subscribeToRoom(roomCode);
+        } catch (err) {
+          firebaseReady = false;
+          syncMode = 'offline';
+          updateSyncIndicators();
+        }
+      }
 
       // Utility helpers
       function escapeHtml(str) {
@@ -900,8 +1230,8 @@
       function calculateTotals() {
         let p1 = 0;
         let p2 = 0;
-        for (let i = 0; i < state.history.length; i++) {
-          const item = state.history[i];
+        for (let i = 0; i < sharedState.history.length; i++) {
+          const item = sharedState.history[i];
           const amt = Math.max(1, parseInt(item.amount, 10) || 1);
           const delta = item.type === 'take' ? -amt : amt;
           if (item.partner === 'p1') p1 += delta;
@@ -950,14 +1280,31 @@
         }, 2500);
       }
 
+      function copyTextToClipboard(text, successMsg) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, 'purple');
+        } catch (e) {
+          showToast('Could not copy automatically', 'rose');
+        }
+        document.body.removeChild(textarea);
+      }
+
       // =========================================================
       // VIEW & LOGIN FLOW
       // =========================================================
       function syncViewVisibility() {
         const loginScreen = document.getElementById('login-screen');
         const mainApp = document.getElementById('main-app');
+        updateSyncIndicators();
 
-        if (!state.loggedInUser) {
+        if (!loggedInUser) {
           loginScreen.classList.remove('hidden');
           mainApp.classList.add('hidden');
           renderLoginScreen();
@@ -969,8 +1316,8 @@
       }
 
       function renderLoginScreen() {
-        document.getElementById('login-name-p1').textContent = state.p1Name;
-        document.getElementById('login-name-p2').textContent = state.p2Name;
+        document.getElementById('login-name-p1').textContent = sharedState.p1Name;
+        document.getElementById('login-name-p2').textContent = sharedState.p2Name;
 
         const btnP1 = document.getElementById('select-profile-p1');
         const btnP2 = document.getElementById('select-profile-p2');
@@ -987,7 +1334,7 @@
             'p-4 rounded-2xl border-2 border-skyVibrant bg-skyBg/80 text-center transition cursor-pointer flex flex-col items-center gap-1.5 shadow-xs';
         }
 
-        const activeName = loginSelectedProfile === 'p1' ? state.p1Name : state.p2Name;
+        const activeName = loginSelectedProfile === 'p1' ? sharedState.p1Name : sharedState.p2Name;
         document.getElementById('change-pin-heading').textContent = 'Set New 4-Digit PIN for ' + activeName;
       }
 
@@ -995,28 +1342,28 @@
       // MAIN DASHBOARD RENDERERS
       // =========================================================
       function renderAll() {
-        if (!state.loggedInUser) return;
+        if (!loggedInUser) return;
 
         const totals = calculateTotals();
-        const currentUserKey = state.loggedInUser;
+        const currentUserKey = loggedInUser;
         const partnerKey = getPartnerKey(currentUserKey);
-        const currentUserName = currentUserKey === 'p1' ? state.p1Name : state.p2Name;
-        const partnerName = partnerKey === 'p1' ? state.p1Name : state.p2Name;
+        const currentUserName = currentUserKey === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+        const partnerName = partnerKey === 'p1' ? sharedState.p1Name : sharedState.p2Name;
 
         // Header status
         document.getElementById('active-user-pill').textContent = 'Logged in as ' + currentUserName;
         document.getElementById('permission-subtitle').textContent =
           'Your stars are locked — you can give or take ' + partnerName + "'s stars!";
 
-        // Sync editable name inputs safely without losing cursor if focused
+        // Sync editable name inputs safely without interrupting active typing
         const inputP1 = document.getElementById('name-input-p1');
         const inputP2 = document.getElementById('name-input-p2');
-        if (document.activeElement !== inputP1) inputP1.value = state.p1Name;
-        if (document.activeElement !== inputP2) inputP2.value = state.p2Name;
+        if (document.activeElement !== inputP1) inputP1.value = sharedState.p1Name;
+        if (document.activeElement !== inputP2) inputP2.value = sharedState.p2Name;
 
         // Filter button labels
-        document.getElementById('filter-btn-p1').textContent = state.p1Name;
-        document.getElementById('filter-btn-p2').textContent = state.p2Name;
+        document.getElementById('filter-btn-p1').textContent = sharedState.p1Name;
+        document.getElementById('filter-btn-p2').textContent = sharedState.p2Name;
 
         // Numeric Totals & Visual Gold Star Collections
         document.getElementById('score-num-p1').textContent = String(totals.p1);
@@ -1118,7 +1465,7 @@
           actionsP1.innerHTML =
             '<div class="w-full py-2.5 px-3 rounded-2xl bg-lavenderBg/75 border border-lavenderMid/60 text-center text-xs font-semibold text-deepPlum/80">' +
             '🔒 Only ' +
-            escapeHtml(state.p2Name) +
+            escapeHtml(sharedState.p2Name) +
             ' can edit your stars' +
             '</div>';
 
@@ -1139,7 +1486,7 @@
           actionsP2.innerHTML =
             '<div class="w-full py-2.5 px-3 rounded-2xl bg-skyBg/75 border border-skyMid/60 text-center text-xs font-semibold text-deepPlum/80">' +
             '🔒 Only ' +
-            escapeHtml(state.p1Name) +
+            escapeHtml(sharedState.p1Name) +
             ' can edit your stars' +
             '</div>';
 
@@ -1159,10 +1506,10 @@
 
       function renderPersonalGoal(key, currentStars) {
         const isP1 = key === 'p1';
-        const name = isP1 ? state.p1Name : state.p2Name;
-        const target = Math.max(1, isP1 ? state.p1GoalTarget : state.p2GoalTarget);
-        const reward = isP1 ? state.p1GoalReward : state.p2GoalReward;
-        const celebrated = isP1 ? state.p1Celebrated : state.p2Celebrated;
+        const name = isP1 ? sharedState.p1Name : sharedState.p2Name;
+        const target = Math.max(1, isP1 ? sharedState.p1GoalTarget : sharedState.p2GoalTarget);
+        const reward = isP1 ? sharedState.p1GoalReward : sharedState.p2GoalReward;
+        const celebrated = isP1 ? sharedState.p1Celebrated : sharedState.p2Celebrated;
 
         const safeStars = Math.max(0, currentStars);
         const pct = Math.min(100, Math.round((safeStars / target) * 100));
@@ -1182,24 +1529,24 @@
         if (currentStars >= target) {
           unlockedEl.classList.remove('hidden');
           if (!celebrated) {
-            if (isP1) state.p1Celebrated = true;
-            else state.p2Celebrated = true;
-            saveState();
+            if (isP1) sharedState.p1Celebrated = true;
+            else sharedState.p2Celebrated = true;
+            persistSharedState();
             triggerConfetti();
           }
         } else {
           unlockedEl.classList.add('hidden');
           if (celebrated) {
-            if (isP1) state.p1Celebrated = false;
-            else state.p2Celebrated = false;
-            saveState();
+            if (isP1) sharedState.p1Celebrated = false;
+            else sharedState.p2Celebrated = false;
+            persistSharedState();
           }
         }
       }
 
       function renderJointGoal(p1Stars, p2Stars) {
-        const target = Math.max(1, state.jointGoalTarget || 50);
-        const reward = state.jointGoalReward || 'Weekend Getaway & Picnic';
+        const target = Math.max(1, sharedState.jointGoalTarget || 50);
+        const reward = sharedState.jointGoalReward || 'Weekend Getaway & Picnic';
         const p1Pos = Math.max(0, p1Stars);
         const p2Pos = Math.max(0, p2Stars);
         const combined = p1Pos + p2Pos;
@@ -1212,31 +1559,31 @@
         document.getElementById('joint-goal-frac').textContent = combined + ' / ' + target + ' stars';
         document.getElementById('joint-goal-bar').style.width = pct + '%';
 
-        document.getElementById('joint-contrib-p1').textContent = state.p1Name + ': ' + p1Pos + ' ⭐';
-        document.getElementById('joint-contrib-p2').textContent = state.p2Name + ': ' + p2Pos + ' ⭐';
+        document.getElementById('joint-contrib-p1').textContent = sharedState.p1Name + ': ' + p1Pos + ' ⭐';
+        document.getElementById('joint-contrib-p2').textContent = sharedState.p2Name + ': ' + p2Pos + ' ⭐';
         document.getElementById('joint-remaining-text').textContent =
           remaining === 0 ? 'Goal reached! ✨' : remaining + ' star' + (remaining === 1 ? '' : 's') + ' to go!';
 
         const unlockedEl = document.getElementById('joint-goal-unlocked');
         if (combined >= target) {
           unlockedEl.classList.remove('hidden');
-          if (!state.jointCelebrated) {
-            state.jointCelebrated = true;
-            saveState();
+          if (!sharedState.jointCelebrated) {
+            sharedState.jointCelebrated = true;
+            persistSharedState();
             triggerConfetti();
           }
         } else {
           unlockedEl.classList.add('hidden');
-          if (state.jointCelebrated) {
-            state.jointCelebrated = false;
-            saveState();
+          if (sharedState.jointCelebrated) {
+            sharedState.jointCelebrated = false;
+            persistSharedState();
           }
         }
       }
 
       function renderHistory() {
         const listEl = document.getElementById('history-list');
-        const filtered = state.history.filter(function (entry) {
+        const filtered = sharedState.history.filter(function (entry) {
           if (activeFilter === 'all') return true;
           return entry.partner === activeFilter;
         });
@@ -1254,10 +1601,9 @@
         listEl.innerHTML = filtered
           .map(function (entry) {
             const isGive = entry.type === 'give';
-            const recipientName = entry.partner === 'p1' ? state.p1Name : state.p2Name;
-            const giverName = entry.partner === 'p1' ? state.p2Name : state.p1Name;
-            // Only the user who created the entry (i.e. partner !== loggedInUser) can undo it
-            const canUndo = Boolean(state.loggedInUser && entry.partner !== state.loggedInUser);
+            const recipientName = entry.partner === 'p1' ? sharedState.p1Name : sharedState.p2Name;
+            const giverName = entry.partner === 'p1' ? sharedState.p2Name : sharedState.p1Name;
+            const canUndo = Boolean(loggedInUser && entry.partner !== loggedInUser);
 
             return (
               '<div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/95 border ' +
@@ -1304,7 +1650,7 @@
       // POP-UP GIVE / TAKE STARS MODAL
       // =========================================================
       function openStarModal(mode) {
-        if (!state.loggedInUser) return;
+        if (!loggedInUser) return;
         selectedMode = mode === 'take' ? 'take' : 'give';
         selectedAmount = 1;
 
@@ -1312,7 +1658,7 @@
         document.getElementById('reason-input').value = '';
         document.getElementById('reason-char-count').textContent = '0/120';
 
-        const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+        const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
         renderStarModalState(partnerName);
 
         const modal = document.getElementById('star-action-modal');
@@ -1414,7 +1760,7 @@
       }
 
       // =========================================================
-      // EDIT GOAL MODAL (PERSONAL & JOINT)
+      // EDIT GOAL & ROOM SYNC MODALS
       // =========================================================
       function openGoalModal(key) {
         editingGoalFor = key;
@@ -1423,13 +1769,13 @@
 
         if (key === 'joint') {
           document.getElementById('goal-modal-title').textContent = 'Edit Joint Goal Together';
-          targetInput.value = String(state.jointGoalTarget || 50);
-          rewardInput.value = state.jointGoalReward || 'Weekend Getaway & Picnic';
+          targetInput.value = String(sharedState.jointGoalTarget || 50);
+          rewardInput.value = sharedState.jointGoalReward || 'Weekend Getaway & Picnic';
         } else {
-          const personName = key === 'p1' ? state.p1Name : state.p2Name;
+          const personName = key === 'p1' ? sharedState.p1Name : sharedState.p2Name;
           document.getElementById('goal-modal-title').textContent = personName + "'s Personal Goal";
-          targetInput.value = String(key === 'p1' ? state.p1GoalTarget : state.p2GoalTarget);
-          rewardInput.value = key === 'p1' ? state.p1GoalReward : state.p2GoalReward;
+          targetInput.value = String(key === 'p1' ? sharedState.p1GoalTarget : sharedState.p2GoalTarget);
+          rewardInput.value = key === 'p1' ? sharedState.p1GoalReward : sharedState.p2GoalReward;
         }
 
         const modal = document.getElementById('goal-modal');
@@ -1442,6 +1788,20 @@
 
       function closeGoalModal() {
         const modal = document.getElementById('goal-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openRoomModal() {
+        updateSyncIndicators();
+        document.getElementById('join-room-input').value = '';
+        const modal = document.getElementById('room-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeRoomModal() {
+        const modal = document.getElementById('room-modal');
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
@@ -1505,7 +1865,7 @@
       }
 
       // =========================================================
-      // EVENT LISTENERS (ALL WIRED CLEANLY ON DOMContentLoaded)
+      // EVENT LISTENERS
       // =========================================================
       function bindEvents() {
         // Login profile selection
@@ -1546,7 +1906,7 @@
           e.preventDefault();
           const pinInput = document.getElementById('login-pin-input');
           const entered = pinInput.value.trim();
-          const expected = loginSelectedProfile === 'p1' ? state.p1Pin : state.p2Pin;
+          const expected = loginSelectedProfile === 'p1' ? sharedState.p1Pin : sharedState.p2Pin;
           const errEl = document.getElementById('login-error-text');
 
           if (entered !== expected) {
@@ -1559,17 +1919,17 @@
 
           errEl.classList.add('hidden');
           pinInput.value = '';
-          state.loggedInUser = loginSelectedProfile;
-          saveState();
+          loggedInUser = loginSelectedProfile;
+          saveDeviceSessionUser(roomCode, loggedInUser);
           syncViewVisibility();
         });
 
-        // Submit Change PIN
+        // Submit Change PIN (syncs PIN to shared cloud room!)
         document.getElementById('change-pin-form').addEventListener('submit', function (e) {
           e.preventDefault();
           const oldPin = document.getElementById('old-pin-input').value.trim();
           const newPin = document.getElementById('new-pin-input').value.trim();
-          const expected = loginSelectedProfile === 'p1' ? state.p1Pin : state.p2Pin;
+          const expected = loginSelectedProfile === 'p1' ? sharedState.p1Pin : sharedState.p2Pin;
           const errEl = document.getElementById('change-pin-error');
 
           if (oldPin !== expected) {
@@ -1584,103 +1944,123 @@
             return;
           }
 
-          if (loginSelectedProfile === 'p1') state.p1Pin = newPin;
-          else state.p2Pin = newPin;
+          if (loginSelectedProfile === 'p1') sharedState.p1Pin = newPin;
+          else sharedState.p2Pin = newPin;
 
-          saveState();
+          persistSharedState();
           errEl.classList.add('hidden');
           document.getElementById('change-pin-form').classList.add('hidden');
           document.getElementById('login-form').classList.remove('hidden');
           document.getElementById('login-pin-input').value = '';
-          showToast('New PIN saved! ✨', 'purple');
+          showToast('New PIN saved & synced! ✨', 'purple');
         });
 
         // Switch User button
         document.getElementById('switch-user-btn').addEventListener('click', function () {
           closeStarModal();
           closeGoalModal();
-          loginSelectedProfile = state.loggedInUser === 'p1' ? 'p2' : 'p1';
-          state.loggedInUser = null;
-          saveState();
+          closeRoomModal();
+          loginSelectedProfile = loggedInUser === 'p1' ? 'p2' : 'p1';
+          loggedInUser = null;
+          saveDeviceSessionUser(roomCode, null);
           syncViewVisibility();
+        });
+
+        // Couple Room Sync Modal triggers
+        document.getElementById('room-sync-btn').addEventListener('click', openRoomModal);
+        document.getElementById('login-room-btn').addEventListener('click', openRoomModal);
+        document.getElementById('close-room-modal-btn').addEventListener('click', closeRoomModal);
+        document.getElementById('room-modal').addEventListener('click', function (e) {
+          if (e.target === this) closeRoomModal();
+        });
+
+        document.getElementById('copy-invite-link-btn').addEventListener('click', function () {
+          const inviteUrl = window.location.origin + window.location.pathname + '#room=' + roomCode;
+          copyTextToClipboard(inviteUrl, 'Sync invite link copied! Text it to your partner 💞');
+        });
+
+        document.getElementById('join-room-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const input = document.getElementById('join-room-input');
+          const code = sanitizeRoomCode(input.value);
+          if (!code) {
+            showToast('Please enter a valid 6-character Room Code', 'rose');
+            input.focus();
+            return;
+          }
+          closeRoomModal();
+          subscribeToRoom(code);
+          showToast('Joined Couple Room ' + code + '! ✨', 'purple');
         });
 
         // Copy Summary button
         document.getElementById('share-score-btn').addEventListener('click', function () {
           const totals = calculateTotals();
           const combined = Math.max(0, totals.p1) + Math.max(0, totals.p2);
-          const latest = state.history[0];
+          const latest = sharedState.history[0];
           const latestLine = latest
             ? '\nLatest: ' +
               (latest.type === 'give' ? '+' : '-') +
               latest.amount +
               '⭐ for ' +
-              (latest.partner === 'p1' ? state.p1Name : state.p2Name) +
+              (latest.partner === 'p1' ? sharedState.p1Name : sharedState.p2Name) +
               ' ("' +
               latest.reason +
               '")'
             : '';
 
           const summary =
-            '✨ Stars! Update ✨\n' +
+            '✨ Stars! Update (Room: ' +
+            roomCode +
+            ') ✨\n' +
             '• ' +
-            state.p1Name +
+            sharedState.p1Name +
             ': ' +
             totals.p1 +
             ' / ' +
-            state.p1GoalTarget +
+            sharedState.p1GoalTarget +
             ' ⭐ (Goal: ' +
-            state.p1GoalReward +
+            sharedState.p1GoalReward +
             ')\n' +
             '• ' +
-            state.p2Name +
+            sharedState.p2Name +
             ': ' +
             totals.p2 +
             ' / ' +
-            state.p2GoalTarget +
+            sharedState.p2GoalTarget +
             ' ⭐ (Goal: ' +
-            state.p2GoalReward +
+            sharedState.p2GoalReward +
             ')\n' +
             '• Joint Goal: ' +
             combined +
             ' / ' +
-            state.jointGoalTarget +
+            sharedState.jointGoalTarget +
             ' ⭐ (' +
-            state.jointGoalReward +
+            sharedState.jointGoalReward +
             ')' +
             latestLine;
 
-          const textarea = document.createElement('textarea');
-          textarea.value = summary;
-          textarea.style.position = 'fixed';
-          textarea.style.opacity = '0';
-          document.body.appendChild(textarea);
-          textarea.select();
-          try {
-            document.execCommand('copy');
-            showToast('Summary copied to clipboard! 📋', 'purple');
-          } catch (e) {
-            showToast('Could not copy summary', 'rose');
-          }
-          document.body.removeChild(textarea);
+          copyTextToClipboard(summary, 'Summary copied to clipboard! 📋');
         });
 
-        // Editable Player Names
+        // Editable Player Names (debounced cloud save)
         document.getElementById('name-input-p1').addEventListener('input', function (e) {
           const val = e.target.value.trim();
-          state.p1Name = val || 'Me';
-          saveState();
+          sharedState.p1Name = val || 'Me';
           renderAll();
+          clearTimeout(nameSaveTimer);
+          nameSaveTimer = setTimeout(persistSharedState, 350);
         });
 
         document.getElementById('name-input-p2').addEventListener('input', function (e) {
           const val = e.target.value.trim();
-          state.p2Name = val || 'Boyfriend';
-          saveState();
+          sharedState.p2Name = val || 'Boyfriend';
           renderAll();
+          clearTimeout(nameSaveTimer);
+          nameSaveTimer = setTimeout(persistSharedState, 350);
         });
 
-        // Delegated clicks for dynamically rendered Give/Take buttons in player cards
+        // Delegated clicks for dynamically rendered Give/Take & Undo buttons
         document.getElementById('main-app').addEventListener('click', function (e) {
           const starModalBtn = e.target.closest('[data-open-star-modal]');
           if (starModalBtn) {
@@ -1691,19 +2071,19 @@
           const undoBtn = e.target.closest('[data-undo-id]');
           if (undoBtn) {
             const id = undoBtn.getAttribute('data-undo-id');
-            const idx = state.history.findIndex(function (item) {
+            const idx = sharedState.history.findIndex(function (item) {
               return item.id === id;
             });
             if (idx === -1) return;
-            const entry = state.history[idx];
-            if (!state.loggedInUser || entry.partner === state.loggedInUser) {
+            const entry = sharedState.history[idx];
+            if (!loggedInUser || entry.partner === loggedInUser) {
               showToast('You cannot undo changes to your own stars!', 'rose');
               return;
             }
-            state.history.splice(idx, 1);
-            saveState();
+            sharedState.history.splice(idx, 1);
+            persistSharedState();
             renderAll();
-            showToast('Entry undone & totals updated ✨', 'purple');
+            showToast('Entry undone & synced ✨', 'purple');
           }
         });
 
@@ -1730,13 +2110,13 @@
 
         document.getElementById('modal-mode-give-btn').addEventListener('click', function () {
           selectedMode = 'give';
-          const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+          const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
           renderStarModalState(partnerName);
         });
 
         document.getElementById('modal-mode-take-btn').addEventListener('click', function () {
           selectedMode = 'take';
-          const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+          const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
           renderStarModalState(partnerName);
         });
 
@@ -1744,7 +2124,7 @@
           btn.addEventListener('click', function () {
             selectedAmount = parseInt(btn.getAttribute('data-amount'), 10) || 1;
             document.getElementById('custom-amount-input').value = String(selectedAmount);
-            const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+            const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
             renderStarModalState(partnerName);
           });
         });
@@ -1754,7 +2134,7 @@
           if (isNaN(val) || val < 1) val = 1;
           if (val > 100) val = 100;
           selectedAmount = val;
-          const partnerName = getPartnerKey(state.loggedInUser) === 'p1' ? state.p1Name : state.p2Name;
+          const partnerName = getPartnerKey(loggedInUser) === 'p1' ? sharedState.p1Name : sharedState.p2Name;
           renderStarModalState(partnerName);
         });
 
@@ -1766,7 +2146,6 @@
           document.getElementById('reason-char-count').textContent = e.target.value.length + '/120';
         });
 
-        // Preset reason pill clicks (delegated)
         document.getElementById('preset-tags-container').addEventListener('click', function (e) {
           const btn = e.target.closest('[data-preset-idx]');
           if (!btn) return;
@@ -1782,7 +2161,7 @@
         // Submit Give/Take Star Form
         document.getElementById('star-modal-form').addEventListener('submit', function (e) {
           e.preventDefault();
-          if (!state.loggedInUser) return;
+          if (!loggedInUser) return;
 
           const reasonInput = document.getElementById('reason-input');
           const reason = reasonInput.value.trim();
@@ -1792,7 +2171,7 @@
           }
 
           const validAmount = Math.max(1, Math.min(100, parseInt(selectedAmount, 10) || 1));
-          const targetPartner = getPartnerKey(state.loggedInUser);
+          const targetPartner = getPartnerKey(loggedInUser);
 
           const entry = {
             id: 'star_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -1801,17 +2180,17 @@
             amount: validAmount,
             reason: reason,
             timestamp: Date.now(),
-            createdBy: state.loggedInUser
+            createdBy: loggedInUser
           };
 
-          state.history.unshift(entry);
-          saveState();
+          sharedState.history.unshift(entry);
+          persistSharedState();
 
           closeStarModal();
           renderAll();
           triggerCardFeedback(targetPartner, entry.type);
 
-          const who = targetPartner === 'p1' ? state.p1Name : state.p2Name;
+          const who = targetPartner === 'p1' ? sharedState.p1Name : sharedState.p2Name;
           if (entry.type === 'give') {
             showToast('+' + validAmount + ' ⭐ given to ' + who + '!', 'purple');
           } else {
@@ -1839,23 +2218,23 @@
           }
 
           if (editingGoalFor === 'joint') {
-            state.jointGoalTarget = newTarget;
-            state.jointGoalReward = newReward;
-            state.jointCelebrated = false;
+            sharedState.jointGoalTarget = newTarget;
+            sharedState.jointGoalReward = newReward;
+            sharedState.jointCelebrated = false;
           } else if (editingGoalFor === 'p1') {
-            state.p1GoalTarget = newTarget;
-            state.p1GoalReward = newReward;
-            state.p1Celebrated = false;
+            sharedState.p1GoalTarget = newTarget;
+            sharedState.p1GoalReward = newReward;
+            sharedState.p1Celebrated = false;
           } else {
-            state.p2GoalTarget = newTarget;
-            state.p2GoalReward = newReward;
-            state.p2Celebrated = false;
+            sharedState.p2GoalTarget = newTarget;
+            sharedState.p2GoalReward = newReward;
+            sharedState.p2Celebrated = false;
           }
 
-          saveState();
+          persistSharedState();
           closeGoalModal();
           renderAll();
-          showToast(editingGoalFor === 'joint' ? 'Joint goal saved! 💫' : 'Personal goal saved! 🎯', 'purple');
+          showToast(editingGoalFor === 'joint' ? 'Joint goal saved & synced! 💫' : 'Personal goal saved & synced! 🎯', 'purple');
         });
 
         // Ledger Filter Tabs
@@ -1872,6 +2251,17 @@
           });
         });
 
+        // URL hash listener in case user switches room via hash
+        window.addEventListener('hashchange', function () {
+          const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]{6})/i);
+          if (hashMatch && hashMatch[1]) {
+            const nextCode = sanitizeRoomCode(hashMatch[1]);
+            if (nextCode && nextCode !== roomCode) {
+              subscribeToRoom(nextCode);
+            }
+          }
+        });
+
         // Escape key closes open modals
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
@@ -1880,6 +2270,9 @@
             }
             if (!document.getElementById('goal-modal').classList.contains('hidden')) {
               closeGoalModal();
+            }
+            if (!document.getElementById('room-modal').classList.contains('hidden')) {
+              closeRoomModal();
             }
           }
         });
@@ -1898,6 +2291,7 @@
       function init() {
         bindEvents();
         syncViewVisibility();
+        initFirebaseSync();
       }
 
       if (document.readyState === 'loading') {
