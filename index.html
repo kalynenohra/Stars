@@ -341,8 +341,8 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-lavenderVibrant bg-lavenderBg px-2 py-0.5 rounded-full">
-                  Personal Goal
+                <span id="goal-pill-p1" class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-lavenderVibrant bg-lavenderBg px-2 py-0.5 rounded-full">
+                  Me's Personal Goal
                 </span>
                 <h2 id="goal-title-p1" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate">
                   Me's Goal
@@ -441,8 +441,8 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-skyBg px-2 py-0.5 rounded-full">
-                  Personal Goal
+                <span id="goal-pill-p2" class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-skyBg px-2 py-0.5 rounded-full">
+                  Boyfriend's Personal Goal
                 </span>
                 <h2 id="goal-title-p2" class="font-display font-extrabold text-sm sm:text-base text-deepPlum truncate">
                   Boyfriend's Goal
@@ -1514,6 +1514,10 @@
         const safeStars = Math.max(0, currentStars);
         const pct = Math.min(100, Math.round((safeStars / target) * 100));
 
+        const goalPill = document.getElementById('goal-pill-' + key);
+        if (goalPill) {
+          goalPill.textContent = name + "'s Personal Goal";
+        }
         document.getElementById('goal-title-' + key).textContent = name + "'s Goal";
         document.getElementById('goal-reward-' + key).innerHTML =
           'Reward: <span class="' +
@@ -2048,6 +2052,16 @@
           const val = e.target.value.trim();
           sharedState.p1Name = val || 'Me';
           renderAll();
+          renderLoginScreen();
+          clearTimeout(nameSaveTimer);
+          nameSaveTimer = setTimeout(persistSharedState, 350);
+        });
+
+        document.getElementById('name-input-p2').addEventListener('input', function (e) {
+          const val = e.target.value.trim();
+          sharedState.p2Name = val || 'Boyfriend';
+          renderAll();
+          renderLoginScreen();
           clearTimeout(nameSaveTimer);
           nameSaveTimer = setTimeout(persistSharedState, 350);
         });
